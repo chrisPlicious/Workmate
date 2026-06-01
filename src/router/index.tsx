@@ -1,0 +1,86 @@
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
+import { useAuth } from '@/contexts/AuthContext'
+import type { UserRole } from '@/types'
+import AppShell from '@/components/layout/AppShell'
+import LoginPage from '@/pages/auth/LoginPage'
+import EmployeeDashboardPage from '@/pages/employee/DashboardPage'
+import ManagerDashboardPage from '@/pages/manager/DashboardPage'
+import HrAdminDashboardPage from '@/pages/hr-admin/DashboardPage'
+import SuperAdminDashboardPage from '@/pages/super-admin/DashboardPage'
+import NotFoundPage from '@/pages/NotFoundPage'
+import UnauthorizedPage from '@/pages/UnauthorizedPage'
+
+const ROLE_HOME: Record<UserRole, string> = {
+  employee: '/employee/dashboard',
+  manager: '/manager/dashboard',
+  hr_admin: '/hr-admin/dashboard',
+  super_admin: '/super-admin/dashboard',
+}
+
+function LoadingScreen() {
+  return (
+    <div className="flex h-screen items-center justify-center bg-surface">
+      <span className="material-symbols-outlined animate-spin text-primary icon-lg">
+        progress_activity
+      </span>
+    </div>
+  )
+}
+
+function RoleHome() {
+  const { user, loading } = useAuth()
+  if (loading) return <LoadingScreen />
+  if (!user) return <Navigate to="/login" replace />
+  return <Navigate to={ROLE_HOME[user.role]} replace />
+}
+
+function AuthGuard({ roles }: { roles?: UserRole[] }) {
+  const { session, user, loading } = useAuth()
+  if (loading) return <LoadingScreen />
+  if (!session) return <Navigate to="/login" replace />
+  if (roles && user && !roles.includes(user.role)) {
+    return <Navigate to="/unauthorized" replace />
+  }
+  return <Outlet />
+}
+
+export const router = createBrowserRouter([
+  {
+    path: '/login',
+    element: <LoginPage />,
+  },
+  {
+    path: '/unauthorized',
+    element: <UnauthorizedPage />,
+  },
+  {
+    element: <AuthGuard />,
+    children: [
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/', element: <RoleHome /> },
+          {
+            element: <AuthGuard roles={['employee', 'manager', 'hr_admin', 'super_admin']} />,
+            children: [{ path: '/employee/dashboard', element: <EmployeeDashboardPage /> }],
+          },
+          {
+            element: <AuthGuard roles={['manager', 'hr_admin', 'super_admin']} />,
+            children: [{ path: '/manager/dashboard', element: <ManagerDashboardPage /> }],
+          },
+          {
+            element: <AuthGuard roles={['hr_admin', 'super_admin']} />,
+            children: [{ path: '/hr-admin/dashboard', element: <HrAdminDashboardPage /> }],
+          },
+          {
+            element: <AuthGuard roles={['super_admin']} />,
+            children: [
+              { path: '/super-admin/dashboard', element: <SuperAdminDashboardPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  { path: '*', element: <NotFoundPage /> },
+])
