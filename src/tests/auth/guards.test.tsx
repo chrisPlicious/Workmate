@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Routes, Route, Outlet } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom'
 import * as AuthContextModule from '@/contexts/AuthContext'
 import type { UserProfile } from '@/types'
 
@@ -27,7 +27,6 @@ function mockUser(role: UserProfile['role']): UserProfile {
 
 function AuthGuard({ roles }: { roles?: UserProfile['role'][] }) {
   const { session, user, loading } = AuthContextModule.useAuth()
-  const { Navigate } = require('react-router-dom')
   if (loading) return <div>loading</div>
   if (!session) return <Navigate to="/login" replace />
   if (roles && user && !roles.includes(user.role)) return <Navigate to="/unauthorized" replace />

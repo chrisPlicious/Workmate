@@ -11,7 +11,7 @@ interface BottomNavItem {
 function getNavItems(role: string): BottomNavItem[] {
   const base: BottomNavItem[] = [
     { label: 'Home', icon: 'home', to: '/' },
-    { label: 'Directory', icon: 'people', to: '/employee/dashboard' },
+    { label: 'Directory', icon: 'people', to: '/directory' },
     { label: 'Leave', icon: 'event_available', to: '/employee/dashboard' },
     { label: 'Clock', icon: 'schedule', to: '/employee/dashboard' },
   ]

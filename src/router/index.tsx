@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import type { UserRole } from '@/types'
@@ -10,6 +11,11 @@ import SuperAdminDashboardPage from '@/pages/super-admin/DashboardPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import UnauthorizedPage from '@/pages/UnauthorizedPage'
 
+const DirectoryPage = lazy(() => import('@/pages/directory/DirectoryPage'))
+const ProfilePage = lazy(() => import('@/pages/directory/ProfilePage'))
+const EmployeeFormPage = lazy(() => import('@/pages/hr-admin/EmployeeFormPage'))
+const DepartmentsPage = lazy(() => import('@/pages/hr-admin/DepartmentsPage'))
+
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
   manager: '/manager/dashboard',
@@ -21,6 +27,16 @@ function LoadingScreen() {
   return (
     <div className="flex h-screen items-center justify-center bg-surface">
       <span className="material-symbols-outlined animate-spin text-primary icon-lg">
+        progress_activity
+      </span>
+    </div>
+  )
+}
+
+function PageLoading() {
+  return (
+    <div className="flex flex-1 items-center justify-center py-16">
+      <span className="material-symbols-outlined animate-spin text-primary text-4xl">
         progress_activity
       </span>
     </div>
@@ -60,18 +76,70 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { path: '/', element: <RoleHome /> },
+
+          // All authenticated roles
           {
             element: <AuthGuard roles={['employee', 'manager', 'hr_admin', 'super_admin']} />,
-            children: [{ path: '/employee/dashboard', element: <EmployeeDashboardPage /> }],
+            children: [
+              { path: '/employee/dashboard', element: <EmployeeDashboardPage /> },
+              {
+                path: '/directory',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <DirectoryPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/directory/:userId',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <ProfilePage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
+
+          // Manager+
           {
             element: <AuthGuard roles={['manager', 'hr_admin', 'super_admin']} />,
             children: [{ path: '/manager/dashboard', element: <ManagerDashboardPage /> }],
           },
+
+          // HR Admin+
           {
             element: <AuthGuard roles={['hr_admin', 'super_admin']} />,
-            children: [{ path: '/hr-admin/dashboard', element: <HrAdminDashboardPage /> }],
+            children: [
+              { path: '/hr-admin/dashboard', element: <HrAdminDashboardPage /> },
+              {
+                path: '/hr-admin/employees/new',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <EmployeeFormPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/employees/:userId/edit',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <EmployeeFormPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/departments',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <DepartmentsPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
+
+          // Super Admin only
           {
             element: <AuthGuard roles={['super_admin']} />,
             children: [

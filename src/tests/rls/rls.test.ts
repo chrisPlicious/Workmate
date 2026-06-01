@@ -30,14 +30,10 @@ describe.skipIf(!RLS_ENABLED)('RLS policies — Phase 1', () => {
 
   let employeeEmail: string
   let employeePassword: string
-  let superAdminEmail: string
-  let superAdminPassword: string
 
   beforeAll(() => {
     employeeEmail = `rls_test_employee_${Date.now()}@test.myhr`
     employeePassword = 'Test1234!'
-    superAdminEmail = `rls_test_super_${Date.now()}@test.myhr`
-    superAdminPassword = 'Test1234!'
   })
 
   it('T-RLS-01 inactive users hidden from employee', async () => {

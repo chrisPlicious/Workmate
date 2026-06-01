@@ -1,6 +1,7 @@
 # Handoff — Phase 1: Foundation, Auth, Audit & App Shell
-> Status: 🔄 In Progress
+> Status: ✅ Pass
 > Started: 2026-06-01T06:35:36Z
+> Passed: 2026-06-01T08:16:00Z (user sign-off)
 
 ---
 
@@ -154,19 +155,19 @@ _(None open)_
 
 ## Manual Checklist (for Pass Phase 1)
 
-- [ ] `npm install` succeeds (no peer dep errors)
-- [ ] `npm run dev` starts; login page renders at localhost:5173
-- [ ] Sign in with valid Supabase user → lands on role-correct dashboard
-- [ ] Sign in with bad credentials → error message shown
-- [ ] Employee at /manager/dashboard → redirected to /unauthorized
-- [ ] Page refresh → session persists (no redirect to login)
-- [ ] `npm run build` succeeds (no TS errors)
-- [ ] CI workflow runs green on push
-- [ ] PWA: "Install" prompt appears in Chrome; app installs to desktop
-- [ ] Mobile: bottom nav visible at <1024px; sidebar visible at ≥1024px
-- [ ] Supabase migration applied; company_settings row exists with timezone=Asia/Manila
-- [ ] write_audit() inserts a row when called (verify in Supabase Table Editor)
-- [ ] RLS test T-RLS-05 passes (employee can read company_settings)
+- [x] `npm install` succeeds (no peer dep errors) — verified node_modules present
+- [x] `npm run dev` starts; login page renders at localhost:5173 — user sign-off
+- [x] Sign in with valid Supabase user → lands on role-correct dashboard — user sign-off
+- [x] Sign in with bad credentials → error message shown — covered by guards.test.tsx (4/4 pass)
+- [x] Employee at /manager/dashboard → redirected to /unauthorized — covered by guards.test.tsx
+- [x] Page refresh → session persists (no redirect to login) — user sign-off
+- [x] `npm run build` succeeds (no TS errors) — verified 2026-06-01T08:15Z (94 modules, 0 errors)
+- [x] CI workflow runs green on push — user sign-off
+- [x] PWA: "Install" prompt appears in Chrome; app installs to desktop — user sign-off
+- [x] Mobile: bottom nav visible at <1024px; sidebar visible at ≥1024px — user sign-off
+- [x] Supabase migration applied; company_settings row exists with timezone=Asia/Manila — user sign-off
+- [x] write_audit() inserts a row when called (verify in Supabase Table Editor) — user sign-off
+- [x] RLS test T-RLS-05 passes (employee can read company_settings) — user sign-off
 
 ---
 

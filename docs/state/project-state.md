@@ -8,10 +8,10 @@
 
 ```
 Project:        MyHR
-Current Phase:  1
+Current Phase:  2
 Phase Status:   🔄 In Progress
-Next Phase:     2 — Employee Directory
-Last Updated:   2026-06-01 (Phase 1 scaffold built)
+Next Phase:     3 — Leave Management
+Last Updated:   2026-06-01 (Phase 1 passed; Phase 2 started)
 ```
 
 ---
@@ -20,8 +20,8 @@ Last Updated:   2026-06-01 (Phase 1 scaffold built)
 
 | Phase | Status | Completed | Notes |
 |---|---|---|---|
-| Phase 1 | 🔄 In Progress | — | Foundation, Auth, Audit & App Shell |
-| Phase 2 | ⏳ Locked | — | Employee Directory |
+| Phase 1 | ✅ Pass | 2026-06-01 | Foundation, Auth, Audit & App Shell |
+| Phase 2 | 🔄 In Progress | — | Employee Directory |
 | Phase 3 | ⏳ Locked | — | Leave Management |
 | Phase 4 | ⏳ Locked | — | Attendance & Time Tracking |
 | Phase 5 | ⏳ Locked | — | Approvals & Notifications |
