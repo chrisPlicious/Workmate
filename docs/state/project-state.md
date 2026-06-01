@@ -9,9 +9,9 @@
 ```
 Project:        MyHR
 Current Phase:  1
-Phase Status:   🔄 In Progress
+Phase Status:   ⏳ Not started
 Next Phase:     2 — Employee Directory
-Last Updated:   2026-06-01 (Phase 1 scaffold built)
+Last Updated:   2026-06-01 (initialized)
 ```
 
 ---
@@ -20,7 +20,7 @@ Last Updated:   2026-06-01 (Phase 1 scaffold built)
 
 | Phase | Status | Completed | Notes |
 |---|---|---|---|
-| Phase 1 | 🔄 In Progress | — | Foundation, Auth, Audit & App Shell |
+| Phase 1 | ⏳ Locked | — | Foundation, Auth, Audit & App Shell |
 | Phase 2 | ⏳ Locked | — | Employee Directory |
 | Phase 3 | ⏳ Locked | — | Leave Management |
 | Phase 4 | ⏳ Locked | — | Attendance & Time Tracking |
@@ -46,7 +46,6 @@ _(populated by doc-writer as the build progresses)_
 
 | # | Phase | Migration | Risk | Applied | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1 | 20260601000000_phase1_foundation.sql | 🟢 Low | ⏳ Pending | New tables: users, departments, audit_logs, company_settings; RLS; triggers |
 
 ---
 
