@@ -10,7 +10,7 @@
 Project:        MyHR
 Current Phase:  1
 Phase Status:   ⏳ Not started
-Next Phase:     — — —
+Next Phase:     2 — Employee Directory
 Last Updated:   2026-06-01 (initialized)
 ```
 
@@ -20,7 +20,17 @@ Last Updated:   2026-06-01 (initialized)
 
 | Phase | Status | Completed | Notes |
 |---|---|---|---|
-| Phase 1 | ⏳ Locked | — | Phase 1 |
+| Phase 1 | ⏳ Locked | — | Foundation, Auth, Audit & App Shell |
+| Phase 2 | ⏳ Locked | — | Employee Directory |
+| Phase 3 | ⏳ Locked | — | Leave Management |
+| Phase 4 | ⏳ Locked | — | Attendance & Time Tracking |
+| Phase 5 | ⏳ Locked | — | Approvals & Notifications |
+| Phase 6 | ⏳ Locked | — | Payslip Email Notification Bridge |
+| Phase 7 | ⏳ Locked | — | Onboarding Tracking |
+| Phase 8 | ⏳ Locked | — | Dashboards & Reports |
+| Phase 9 | ⏳ Locked | — | AI Knowledge Assistant (Read-Only) |
+| Phase 10 | ⏳ Locked | — | AI Transactional Assistant |
+| Phase 11 | ⏳ Locked | — | Polish, Testing & Launch |
 
 > Statuses: ⏳ Locked · 🔄 In Progress · ✅ Pass · ❌ Failed · 🔁 Revised
 

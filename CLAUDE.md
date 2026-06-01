@@ -16,7 +16,7 @@ TEST_COMMAND:        npm run test
 MIGRATION_COMMAND:   npx prisma migrate dev
 LINT_COMMAND:        npm run lint
 BUILD_COMMAND:       npm run build
-PHASES_TOTAL:        1
+PHASES_TOTAL:        11
 ```
 
 ---
