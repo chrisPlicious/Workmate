@@ -1,6 +1,6 @@
 # Project State — MyHR
 > Live heartbeat. Owned by doc-writer and unlock-checker agents. Do not edit manually during active phases.
-> Last updated: 2026-06-01 (initialized)
+> Last updated: 2026-06-01 (Phase 2 in progress)
 
 ---
 
@@ -47,12 +47,19 @@ _(populated by doc-writer as the build progresses)_
 | # | Phase | Migration | Risk | Applied | Notes |
 |---|---|---|---|---|---|
 | 1 | Phase 1 | 20260601000000_phase1_foundation.sql | 🟢 Low | ⏳ Pending | New tables: users, departments, audit_logs, company_settings; RLS; triggers |
+| 2 | Phase 2 | 20260601000001_phase2_directory.sql | 🟢 Low | ⏳ Pending | FTS index on users; avatars storage bucket + RLS |
 
 ---
 
 ## Mockup Deviations Log
 
-_(populated by doc-writer when deviations are recorded in handoffs)_
+| Phase | ID | Screen | Deviation |
+|---|---|---|---|
+| Phase 1 | DEV-01 | Login | Login is pre-auth standalone card, no sidebar |
+| Phase 1 | DEV-02 | Employee Dashboard | Quick action tiles use placeholder values |
+| Phase 2 | DEV-P2-01 | Employee Directory | "Message" button omitted (Phase 5+ feature) |
+| Phase 2 | DEV-P2-02 | Employee Profile | Onboarding progress card replaced with Employee Info card (Phase 7) |
+| Phase 2 | DEV-P2-03 | Employee Profile | Location field omitted (not in data model) |
 
 ---
 
