@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { ROLE_LABELS, roleAtLeast } from '@/types'
 import type { UserRole } from '@/types'
@@ -26,7 +26,6 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function Sidebar() {
   const { user, signOut } = useAuth()
-  const navigate = useNavigate()
 
   if (!user) return null
 
@@ -36,11 +35,6 @@ export default function Sidebar() {
     .map((n) => n[0])
     .join('')
     .toUpperCase()
-
-  async function handleSignOut() {
-    await signOut()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <aside className="flex w-[200px] shrink-0 flex-col border-r border-outline-variant bg-white">
@@ -99,7 +93,7 @@ export default function Sidebar() {
           </div>
         </div>
         <button
-          onClick={handleSignOut}
+          onClick={signOut}
           className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-on-surface-variant hover:bg-surface-low hover:text-on-surface transition-colors"
         >
           <span className="material-symbols-outlined icon-sm">logout</span>

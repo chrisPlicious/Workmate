@@ -61,7 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    await supabase.auth.signOut()
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      // sign out locally even if server request fails
+    }
+    setSession(null)
+    setUser(null)
   }
 
   return (

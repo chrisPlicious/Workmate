@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function TopBar() {
   const { user, signOut } = useAuth()
-  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 
   if (!user) return null
@@ -15,11 +13,6 @@ export default function TopBar() {
     .map((n) => n[0])
     .join('')
     .toUpperCase()
-
-  async function handleSignOut() {
-    await signOut()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-outline-variant bg-white px-4">
@@ -70,7 +63,7 @@ export default function TopBar() {
                   <p className="truncate text-[11px] text-on-surface-variant">{user.email}</p>
                 </div>
                 <button
-                  onClick={handleSignOut}
+                  onClick={signOut}
                   className="flex w-full items-center gap-2 px-3 py-2 text-xs text-on-surface-variant hover:bg-surface-low hover:text-on-surface transition-colors"
                 >
                   <span className="material-symbols-outlined icon-sm">logout</span>
