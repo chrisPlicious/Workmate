@@ -1,4 +1,6 @@
 # API Reference
+> Maintained by docs-sync agent. Never edit manually during active phases.
+> Every update marked: `> Updated: Phase [N] — [reason]`
 
 All endpoints via Supabase PostgREST + RPC functions. RLS enforces access at DB level.
 

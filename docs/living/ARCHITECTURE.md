@@ -1,4 +1,6 @@
 # Architecture
+> Maintained by docs-sync agent. Never edit manually during active phases.
+> Every update marked: `> Updated: Phase [N] — [reason]`
 
 ## Stack
 

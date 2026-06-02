@@ -8,10 +8,10 @@
 
 ```
 Project:        MyHR
-Current Phase:  3
-Phase Status:   🔄 In Progress
-Next Phase:     4 — Attendance & Time Tracking
-Last Updated:   2026-06-02
+Current Phase:  1
+Phase Status:   ⏳ Not started
+Next Phase:     2 — Employee Directory
+Last Updated:   2026-06-02 (initialized)
 ```
 
 ---
@@ -20,9 +20,9 @@ Last Updated:   2026-06-02
 
 | Phase | Status | Completed | Notes |
 |---|---|---|---|
-| Phase 1 | ✅ Pass | 2026-06-01 | Foundation, Auth, Audit & App Shell |
-| Phase 2 | ✅ Pass | 2026-06-02 | Employee Directory |
-| Phase 3 | 🔄 In Progress | — | Leave Management |
+| Phase 1 | ⏳ Locked | — | Foundation, Auth, Audit & App Shell |
+| Phase 2 | ⏳ Locked | — | Employee Directory |
+| Phase 3 | ⏳ Locked | — | Leave Management |
 | Phase 4 | ⏳ Locked | — | Attendance & Time Tracking |
 | Phase 5 | ⏳ Locked | — | Approvals & Notifications |
 | Phase 6 | ⏳ Locked | — | Payslip Email Notification Bridge |
@@ -38,10 +38,7 @@ Last Updated:   2026-06-02
 
 ## Key Decisions Log
 
-| Phase | What changed | Why | What it affects |
-|---|---|---|---|
-| Phase 3 | Leave unit is hours (not days) | Company's legacy system uses hours; reference image confirmed (Emergency 22h, Sick 36h, Vacation 73h) | Phase 8 dashboards must display hours; Phase 10 AI tool-call uses hours |
-| Phase 3 | Flat annual grant model | HR confirmed; simpler than accrual, no cron needed | Phase 4+ unaffected; carry-over can be added as column later |
+_(populated by doc-writer as the build progresses)_
 
 ---
 
@@ -49,9 +46,6 @@ Last Updated:   2026-06-02
 
 | # | Phase | Migration | Risk | Applied | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1 | 20260601000000_phase1_foundation | 🟢 Low | ✅ 2026-06-01 | users, departments, audit_logs, company_settings, RLS, triggers |
-| 2 | Phase 2 | 20260601000001_phase2_directory | 🟢 Low | ✅ 2026-06-02 | FTS index on users, avatars storage bucket + RLS policies |
-| 3 | Phase 3 | 20260602000000_phase3_leave | 🟢 Low | — | leave_types, holidays, leave_requests, leave_balances, RPC functions, RLS |
 
 ---
 
