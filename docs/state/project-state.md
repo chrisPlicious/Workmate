@@ -60,7 +60,7 @@ Last Updated:   2026-06-02
 | 2 | Phase 2 | 20260601000001_phase2_directory | 🟢 Low | ✅ 2026-06-02 | FTS index on users, avatars storage bucket + RLS policies |
 | 3 | Phase 3 | 20260602000000_phase3_leave | 🟢 Low | ✅ 2026-06-02 | leave_types, holidays, leave_requests, leave_balances, RPC functions, RLS |
 | 4 | Phase 4 | 20260602000001_phase4_attendance | 🟢 Low | — | attendance_logs, clock_in/clock_out/mark_absent_for_today RPCs, RLS |
-| 5 | Phase 5 | 20260602000002_phase5_notifications | 🟢 Low | — | notifications, announcements tables; create_notification/create_birthday_reminders RPCs; leave notify trigger; announcement fanout trigger; Realtime enabled |
+| 5 | Phase 5 | 20260602000002_phase5_notifications | 🟢 Low | ✅ 2026-06-02 | notifications, announcements tables; create_notification/create_birthday_reminders RPCs; leave notify trigger; announcement fanout trigger; Realtime enabled |
 
 ---
 
