@@ -8,8 +8,8 @@
 
 ```
 Project:        MyHR
-Current Phase:  3
-Phase Status:   🔄 In Progress
+Current Phase:  4
+Phase Status:   ⏳ Locked
 Next Phase:     4 — Attendance & Time Tracking
 Last Updated:   2026-06-02
 ```
@@ -22,7 +22,7 @@ Last Updated:   2026-06-02
 |---|---|---|---|
 | Phase 1 | ✅ Pass | 2026-06-01 | Foundation, Auth, Audit & App Shell |
 | Phase 2 | ✅ Pass | 2026-06-02 | Employee Directory |
-| Phase 3 | 🔄 In Progress | — | Leave Management |
+| Phase 3 | ✅ Pass | 2026-06-02 | Leave Management |
 | Phase 4 | ⏳ Locked | — | Attendance & Time Tracking |
 | Phase 5 | ⏳ Locked | — | Approvals & Notifications |
 | Phase 6 | ⏳ Locked | — | Payslip Email Notification Bridge |
@@ -51,7 +51,7 @@ Last Updated:   2026-06-02
 |---|---|---|---|---|---|
 | 1 | Phase 1 | 20260601000000_phase1_foundation | 🟢 Low | ✅ 2026-06-01 | users, departments, audit_logs, company_settings, RLS, triggers |
 | 2 | Phase 2 | 20260601000001_phase2_directory | 🟢 Low | ✅ 2026-06-02 | FTS index on users, avatars storage bucket + RLS policies |
-| 3 | Phase 3 | 20260602000000_phase3_leave | 🟢 Low | — | leave_types, holidays, leave_requests, leave_balances, RPC functions, RLS |
+| 3 | Phase 3 | 20260602000000_phase3_leave | 🟢 Low | ✅ 2026-06-02 | leave_types, holidays, leave_requests, leave_balances, RPC functions, RLS |
 
 ---
 

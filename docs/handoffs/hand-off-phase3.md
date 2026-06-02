@@ -192,13 +192,29 @@ High-impact flags:
 
 ---
 
+## Bugs Found During Manual Validation
+
+> Updated: Phase 3 — human validation session 2026-06-02
+
+| ID | Test | Bug | Fix | File |
+|---|---|---|---|---|
+| V3-1 | M3-8 | `PostgrestError` not `instanceof Error` → all RPC errors showed "Submission failed" instead of actual message | Added `throwPg()` helper; all `throw error` → `throw new Error(error.message)` | `src/lib/leave.ts` |
+| V3-2 | M3-10 | Sidebar "Approvals" linked to `/manager/dashboard` (Phase 1 placeholder) — no `/leave/approvals` nav for managers | Updated label to "Leave Approvals", route to `/leave/approvals` | `src/components/layout/Sidebar.tsx` |
+| V3-3 | M3-17 | No "Leave Types" nav link for hr_admin — had to type URL manually | Added `Leave Types` nav item → `/hr-admin/leave-types`, minRole: hr_admin | `src/components/layout/Sidebar.tsx` |
+
+All 22 manual test cases: ✅ PASS
+
+---
+
 ## Phase Status
 
-unlock-checker result: Pending until human types: Pass Phase 3
+unlock-checker result: ✅ PASS — 2026-06-02T03:52:00Z
+Human sign-off: msmatuguina@n-pax.com — "Pass Phase 3. all manual checklist done. all pass."
 
-Blockers:
-- Migration not yet applied to Supabase (manual step: apply `20260602000000_phase3_leave.sql`)
-- Leave balances must be seeded per employee before submission can succeed
+Blockers resolved:
+- ✅ Migration `20260602000000_phase3_leave.sql` applied to Supabase
+- ✅ Leave balances seeded for all 5 users × 3 leave types × 2026
+- ✅ 3 bugs found and fixed during validation (V3-1, V3-2, V3-3)
 
 ---
 
@@ -213,4 +229,4 @@ Blockers:
 | /Phase3 impact-analyzer | 2026-06-02T03:05:01Z | 2026-06-02T03:05:30Z | ~29s (inline) |
 | /Phase3 docs-sync | 2026-06-02T03:05:30Z | 2026-06-02T03:08:00Z | ~2m 30s |
 | /Phase3 doc-writer | 2026-06-02T03:08:00Z | 2026-06-02T03:10:00Z | ~2m |
-| /Phase3 unlock-checker | — | — | pending |
+| /Phase3 unlock-checker | 2026-06-02T03:52:00Z | 2026-06-02T03:52:00Z | ~0s (inline) |

@@ -10,11 +10,15 @@ import type {
 
 // ─── Leave Types ───────────────────────────────────────────────────────────
 
+function throwPg(error: { message: string }): never {
+  throw new Error(error.message)
+}
+
 export async function listLeaveTypes(activeOnly = true): Promise<LeaveType[]> {
   let q = supabase.from('leave_types').select('*').order('name')
   if (activeOnly) q = q.eq('is_active', true)
   const { data, error } = await q
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as LeaveType[]
 }
 
@@ -22,7 +26,7 @@ export async function createLeaveType(
   payload: Pick<LeaveType, 'name' | 'max_hours_per_year' | 'is_paid' | 'allows_half_day' | 'requires_attachment'>,
 ): Promise<LeaveType> {
   const { data, error } = await supabase.from('leave_types').insert(payload).select().single()
-  if (error) throw error
+  if (error) throwPg(error)
   return data as LeaveType
 }
 
@@ -31,7 +35,7 @@ export async function updateLeaveType(
   patch: Partial<Pick<LeaveType, 'name' | 'max_hours_per_year' | 'is_paid' | 'allows_half_day' | 'requires_attachment' | 'is_active'>>,
 ): Promise<LeaveType> {
   const { data, error } = await supabase.from('leave_types').update(patch).eq('id', id).select().single()
-  if (error) throw error
+  if (error) throwPg(error)
   return data as LeaveType
 }
 
@@ -44,7 +48,7 @@ export async function getMyBalances(year?: number): Promise<LeaveBalanceWithType
     .select('*, leave_type:leave_types(id,name,is_paid)')
     .eq('year', y)
     .order('leave_type_id')
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as LeaveBalanceWithType[]
 }
 
@@ -55,7 +59,7 @@ export async function getUserBalances(userId: string, year?: number): Promise<Le
     .select('*, leave_type:leave_types(id,name,is_paid)')
     .eq('user_id', userId)
     .eq('year', y)
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as LeaveBalanceWithType[]
 }
 
@@ -73,7 +77,7 @@ export async function upsertLeaveBalance(
     )
     .select()
     .single()
-  if (error) throw error
+  if (error) throwPg(error)
   return data as LeaveBalance
 }
 
@@ -97,7 +101,7 @@ export async function submitLeaveRequest(payload: SubmitLeavePayload): Promise<s
     p_reason: payload.reason,
     p_attachment_url: payload.attachment_url,
   })
-  if (error) throw error
+  if (error) throwPg(error)
   return data as string
 }
 
@@ -106,7 +110,7 @@ export async function approveLeaveRequest(requestId: string, comment: string | n
     p_request_id: requestId,
     p_comment: comment,
   })
-  if (error) throw error
+  if (error) throwPg(error)
 }
 
 export async function rejectLeaveRequest(requestId: string, comment: string | null): Promise<void> {
@@ -114,14 +118,14 @@ export async function rejectLeaveRequest(requestId: string, comment: string | nu
     p_request_id: requestId,
     p_comment: comment,
   })
-  if (error) throw error
+  if (error) throwPg(error)
 }
 
 export async function cancelLeaveRequest(requestId: string): Promise<void> {
   const { error } = await supabase.rpc('cancel_leave_request', {
     p_request_id: requestId,
   })
-  if (error) throw error
+  if (error) throwPg(error)
 }
 
 export async function getMyLeaveRequests(): Promise<LeaveRequestWithRelations[]> {
@@ -129,7 +133,7 @@ export async function getMyLeaveRequests(): Promise<LeaveRequestWithRelations[]>
     .from('leave_requests')
     .select('*, leave_type:leave_types(id,name,is_paid), reviewer:reviewed_by(id,full_name)')
     .order('created_at', { ascending: false })
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as LeaveRequestWithRelations[]
 }
 
@@ -141,7 +145,7 @@ export async function getPendingApprovalsForReviewer(): Promise<LeaveRequestWith
     )
     .eq('status', 'pending')
     .order('created_at', { ascending: true })
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as LeaveRequestWithRelations[]
 }
 
@@ -155,7 +159,7 @@ export async function getAllLeaveRequests(status?: LeaveRequest['status']): Prom
 
   if (status) q = q.eq('status', status)
   const { data, error } = await q
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as LeaveRequestWithRelations[]
 }
 
@@ -169,7 +173,7 @@ export async function listHolidays(year?: number): Promise<Holiday[]> {
     .gte('holiday_date', `${y}-01-01`)
     .lte('holiday_date', `${y}-12-31`)
     .order('holiday_date')
-  if (error) throw error
+  if (error) throwPg(error)
   return (data ?? []) as Holiday[]
 }
 
