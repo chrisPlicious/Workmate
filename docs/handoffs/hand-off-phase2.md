@@ -107,14 +107,17 @@ Tasks Blocked:
 
 | Type | Total | Passed | Failed | Skipped |
 |---|---|---|---|---|
-| Unit | — | — | 0 | 0 |
-| Integration | — | — | 0 | 0 |
+| Unit (DirectoryPage) | 5 | 5 | 0 | 0 |
+| Unit (ProfilePage) | 3 | 3 | 0 | 0 |
+| Unit (EmployeeFormPage) | 4 | 4 | 0 | 0 |
+| Unit (DepartmentsPage) | 2 | 2 | 0 | 0 |
 
 Failed tests: None
 
 Skipped tests: None
 
-Note: Specific test file names and counts not captured in session output. test-runner completed in ~1m with no failures reported. Build passed (100 modules, 0 TS errors).
+Test files: `src/tests/directory/directory.test.tsx` — 14 tests, all passed
+Run: 2026-06-02T09:05:35 — Duration: 7.53s
 
 ---
 
