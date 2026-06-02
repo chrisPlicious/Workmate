@@ -29,9 +29,15 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'Forbidden' }, { status: 403, headers: cors })
   }
 
+  const serviceRoleKey = Deno.env.get('SERVICE_ROLE_KEY')
+  if (!serviceRoleKey) {
+    console.error('[admin-invite-user] SERVICE_ROLE_KEY secret not set')
+    return Response.json({ error: 'Server misconfiguration: SERVICE_ROLE_KEY not set' }, { status: 500, headers: cors })
+  }
+
   const adminClient = createClient(
     Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    serviceRoleKey,
   )
 
   const body = await req.json()
@@ -41,9 +47,13 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'email and full_name are required' }, { status: 400, headers: cors })
   }
 
+  // email_confirm: true — admin auto-confirms so user can reset password via forgot-password flow
+  // password required by Supabase auth API when creating without OTP flow
+  const tempPassword = crypto.randomUUID() + crypto.randomUUID()
   const { data: { user: newUser }, error: createErr } = await adminClient.auth.admin.createUser({
     email,
-    email_confirm: false,
+    password: tempPassword,
+    email_confirm: true,
     user_metadata: { full_name, role: role ?? 'employee' },
   })
 

@@ -29,7 +29,7 @@ export async function listUsers(filters: DirectoryFilters): Promise<DirectoryRes
 
   let query = supabase
     .from('users')
-    .select('*, department:departments(id,name)', { count: 'exact' })
+    .select('*, department:departments!department_id(id,name)', { count: 'exact' })
     .eq('is_active', true)
     .is('deleted_at', null)
 
@@ -62,7 +62,7 @@ export async function listUsers(filters: DirectoryFilters): Promise<DirectoryRes
 export async function getUser(id: string): Promise<UserWithRelations> {
   const { data, error } = await supabase
     .from('users')
-    .select('*, department:departments(id,name), manager:manager_id(id,full_name,position,avatar_url)')
+    .select('*, department:departments!department_id(id,name), manager:manager_id(id,full_name,position,avatar_url)')
     .eq('id', id)
     .single()
   if (error) throw error

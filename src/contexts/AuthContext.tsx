@@ -32,24 +32,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    // Determine session immediately — do NOT await profile fetch.
+    // Profile loads in background; loading clears as soon as auth state is known.
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       if (session?.user) {
-        setUser(await fetchProfile(session.user.id))
+        fetchProfile(session.user.id).then(setUser)
       }
+      setLoading(false)
+    }).catch(() => {
       setLoading(false)
     })
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
       if (session?.user) {
-        setUser(await fetchProfile(session.user.id))
+        fetchProfile(session.user.id).then(setUser)
       } else {
         setUser(null)
       }
-      setLoading(false)
     })
 
     return () => subscription.unsubscribe()
