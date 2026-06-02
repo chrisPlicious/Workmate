@@ -15,6 +15,10 @@ const DirectoryPage = lazy(() => import('@/pages/directory/DirectoryPage'))
 const ProfilePage = lazy(() => import('@/pages/directory/ProfilePage'))
 const EmployeeFormPage = lazy(() => import('@/pages/hr-admin/EmployeeFormPage'))
 const DepartmentsPage = lazy(() => import('@/pages/hr-admin/DepartmentsPage'))
+const LeaveHistoryPage = lazy(() => import('@/pages/leave/LeaveHistoryPage'))
+const LeaveApplicationPage = lazy(() => import('@/pages/leave/LeaveApplicationPage'))
+const LeaveApprovalsPage = lazy(() => import('@/pages/leave/LeaveApprovalsPage'))
+const LeaveTypesPage = lazy(() => import('@/pages/hr-admin/LeaveTypesPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -98,13 +102,39 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
+              {
+                path: '/leave',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <LeaveHistoryPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/leave/apply',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <LeaveApplicationPage />
+                  </Suspense>
+                ),
+              },
             ],
           },
 
           // Manager+
           {
             element: <AuthGuard roles={['manager', 'hr_admin', 'super_admin']} />,
-            children: [{ path: '/manager/dashboard', element: <ManagerDashboardPage /> }],
+            children: [
+              { path: '/manager/dashboard', element: <ManagerDashboardPage /> },
+              {
+                path: '/leave/approvals',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <LeaveApprovalsPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
 
           // HR Admin+
@@ -133,6 +163,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <DepartmentsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/leave-types',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <LeaveTypesPage />
                   </Suspense>
                 ),
               },

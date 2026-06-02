@@ -13,7 +13,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', icon: 'home', to: '/', minRole: 'employee' },
   { label: 'Directory', icon: 'people', to: '/directory', minRole: 'employee' },
-  { label: 'Leave', icon: 'event_available', to: '/employee/dashboard', minRole: 'employee' },
+  { label: 'Leave', icon: 'event_available', to: '/leave', minRole: 'employee' },
   { label: 'Attendance', icon: 'schedule', to: '/employee/dashboard', minRole: 'employee' },
   { label: 'Payslips', icon: 'receipt_long', to: '/employee/dashboard', minRole: 'employee' },
   { label: 'Onboarding', icon: 'fact_check', to: '/employee/dashboard', minRole: 'employee' },

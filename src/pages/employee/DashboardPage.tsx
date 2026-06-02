@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 
 function QuickActionCard({
@@ -30,6 +31,7 @@ function QuickActionCard({
 
 export default function EmployeeDashboardPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   const firstName = user?.full_name.split(' ')[0] ?? ''
@@ -68,6 +70,7 @@ export default function EmployeeDashboardPage() {
             label="Apply leave"
             sublabel="Balance: —"
             description="Request time off or sick leave."
+            onClick={() => navigate('/leave/apply')}
           />
           <QuickActionCard
             icon="receipt_long"

@@ -1,7 +1,7 @@
 # Phase 2 Handoff — Employee Directory
 > Location: docs/handoffs/hand-off-phase2.md
 > Generated: 2026-06-01T08:45:00Z
-> Status: AWAITING HUMAN VALIDATION
+> Status: PASS — Human sign-off 2026-06-02
 
 ---
 
@@ -177,11 +177,16 @@ High-impact flags:
 
 ## Phase Status
 
-unlock-checker result: Pending until human types: Pass Phase 2
+unlock-checker result: ✅ PASS — Human sign-off 2026-06-02
 
-Blockers:
-- Manual test cases M2-1 through M2-17 must be verified and checked before phase can pass
-- M2-1, M2-2, M2-3 are infrastructure prerequisites — must complete before UI tests M2-4 through M2-16
+Blockers: None — all manual test cases verified and checked.
+
+Bugs found and fixed during verification:
+- HTTP 300 on directory query (PostgREST ambiguous FK — fixed with `!department_id` hint)
+- Auth loading spinner stuck on refresh (fixed: don't await fetchProfile in auth init)
+- Tailwind missing `surface-container-*` color tokens (fixed: added to tailwind.config.ts)
+- Edge Function SERVICE_ROLE_KEY wrong value in dashboard (fixed: re-entered correct key)
+- Avatars bucket private → broken image render (fixed: bucket made public)
 
 ---
 
