@@ -1,5 +1,25 @@
 # Changelog
 
+## [Phase 4 — Attendance & Time Tracking] — 2026-06-02
+
+### Added
+- Clock in/out screen (`/attendance`) — large action button, today's status badge, clock times, recent history table
+- Server-authoritative timestamps: `clock_in_at` and `clock_out_at` set by DB `now()`, never by client
+- Status auto-resolved on clock-in: Present (on time), Late (after cutoff), On Leave (approved leave day)
+- Optional GPS capture via `navigator.geolocation` when `company_settings.gps_required`; denial shows non-blocking notice, clock-in still succeeds
+- Team Attendance board (`/attendance/team`) for managers — date picker, status summary chips, per-employee table
+- Attendance Report page (`/hr-admin/attendance-report`) for HR Admin — employee + date range filter, CSV export
+- `mark-absent` Edge Function — daily cron auto-marks absent employees after cutoff
+- `attendance_logs` table with UNIQUE(user_id, work_date) constraint
+- `clock_in()`, `clock_out()`, `mark_absent_for_today()` RPC functions
+
+### Changed
+- Sidebar "Attendance" nav link wired to `/attendance` (was placeholder)
+- Sidebar added "Team Attendance" (`/attendance/team`) for manager+
+- Sidebar added "Attendance Report" (`/hr-admin/attendance-report`) for hr_admin+
+- Bottom nav "Clock" item links to `/attendance`
+- Employee dashboard Clock-in quick-action navigates to `/attendance`
+
 ## [Phase 3 — Leave Management] — 2026-06-02
 
 ### Added

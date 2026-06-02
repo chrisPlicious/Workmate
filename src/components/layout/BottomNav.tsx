@@ -13,7 +13,7 @@ function getNavItems(role: string): BottomNavItem[] {
     { label: 'Home', icon: 'home', to: '/' },
     { label: 'Directory', icon: 'people', to: '/directory' },
     { label: 'Leave', icon: 'event_available', to: '/employee/dashboard' },
-    { label: 'Clock', icon: 'schedule', to: '/employee/dashboard' },
+    { label: 'Clock', icon: 'schedule', to: '/attendance' },
   ]
   if (roleAtLeast(role as never, 'manager')) {
     return [

@@ -279,6 +279,7 @@ Acceptance criteria:
 - RLS test: employee sees only own onboarding_progress.
 
 ### Phase 8 — Dashboards & Reports
+> Updated by impact-analyzer after Phase 4 — attendance_logs schema confirmed. attendance_rate = COUNT(status IN ('present','late')) / total active employees per day. Use work_date + status indexes (idx_attendance_logs_work_date, idx_attendance_logs_status).
 Goal: Give HR Admins and Managers actionable at-a-glance dashboards and exportable reports.
 Scope:
 - HR Admin dashboard: headcount, on-leave today, pending approvals, attendance rate, onboarding completion rate
@@ -320,6 +321,7 @@ Acceptance criteria:
 - System/policy context is prompt-cached (cache-hit observed on repeat queries).
 
 ### Phase 10 — AI Transactional Assistant
+> Updated by impact-analyzer after Phase 4 — RPC names confirmed: clock_in(p_location_lat, p_location_lng) and clock_out() in public schema. Tool definitions must use these exact signatures. getCompanySettings() available from src/lib/attendance.ts.
 Goal: Extend the AI assistant to handle multi-turn conversational workflows that execute real HR actions on behalf of the user.
 Scope:
 - Extend /ai/chat Edge Function with Claude tool-calling — define tools: submit_leave_request, cancel_leave_request, clock_in, clock_out, approve_leave (manager), reject_leave (manager)

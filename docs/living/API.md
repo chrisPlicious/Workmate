@@ -53,3 +53,48 @@ All endpoints via Supabase PostgREST + RPC functions. RLS enforces access at DB 
 | `getAllLeaveRequests(status?)` | HR admin: all requests |
 | `listHolidays(year?)` | Public holidays for a year |
 | `calculateLeaveHours(start, end, isHalfDay, holidays)` | Client-side hours preview |
+
+## Attendance
+
+### RPC Functions (via `supabase.rpc()`)
+
+**`clock_in(p_location_lat?, p_location_lng?)`**
+- Auth: any authenticated user
+- Returns: `uuid` (new attendance_log id)
+- Server timestamp is authoritative. Status resolved from company timezone + cutoff time.
+- Status: `present` (on time), `late` (after cutoff), `on_leave` (approved leave exists for today)
+- Location params optional; null accepted when GPS denied or not required.
+- Errors: `Already have an attendance record for today`, `Not authenticated`
+
+**`clock_out()`**
+- Auth: any authenticated user
+- Returns: void
+- Errors: `No clock-in record found for today`, `Already clocked out today`
+
+**`mark_absent_for_today()`**
+- Auth: service_role only (Edge Function cron)
+- Returns: integer (count of rows inserted)
+- Inserts absent rows for active employees with no attendance record and no approved leave today.
+
+### Edge Functions
+
+**`POST /functions/v1/mark-absent`**
+- Auth: service_role key (internal — not called from SPA)
+- Calls `mark_absent_for_today()`. Scheduled daily after `company_settings.attendance_cutoff_time`.
+
+### REST (via PostgREST)
+
+**`GET /attendance_logs`** — employee: own; manager: direct reports; hr_admin/super_admin: all
+
+### Client lib (`src/lib/attendance.ts`)
+
+| Function | Description |
+|---|---|
+| `getCompanySettings()` | Fetch company settings singleton |
+| `clockIn(lat, lng)` | Employee: clock in via RPC |
+| `clockOut()` | Employee: clock out via RPC |
+| `getMyTodayLog()` | Current user's attendance record for today |
+| `getMyAttendanceHistory(limit?)` | Current user's recent attendance (default 14 days) |
+| `getTeamAttendance(date?)` | Manager: direct reports' attendance for a date |
+| `getAttendanceReport(params)` | HR admin: filtered attendance by user/date range |
+| `formatTime(ts, timezone)` | Format UTC timestamp in company timezone |

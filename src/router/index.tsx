@@ -19,6 +19,9 @@ const LeaveHistoryPage = lazy(() => import('@/pages/leave/LeaveHistoryPage'))
 const LeaveApplicationPage = lazy(() => import('@/pages/leave/LeaveApplicationPage'))
 const LeaveApprovalsPage = lazy(() => import('@/pages/leave/LeaveApprovalsPage'))
 const LeaveTypesPage = lazy(() => import('@/pages/hr-admin/LeaveTypesPage'))
+const ClockPage = lazy(() => import('@/pages/attendance/ClockPage'))
+const TeamAttendancePage = lazy(() => import('@/pages/attendance/TeamAttendancePage'))
+const AttendanceReportPage = lazy(() => import('@/pages/hr-admin/AttendanceReportPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -118,6 +121,14 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
+              {
+                path: '/attendance',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <ClockPage />
+                  </Suspense>
+                ),
+              },
             ],
           },
 
@@ -131,6 +142,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <LeaveApprovalsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/attendance/team',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <TeamAttendancePage />
                   </Suspense>
                 ),
               },
@@ -171,6 +190,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <LeaveTypesPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/attendance-report',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <AttendanceReportPage />
                   </Suspense>
                 ),
               },

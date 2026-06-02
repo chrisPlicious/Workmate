@@ -62,8 +62,9 @@ export default function EmployeeDashboardPage() {
           <QuickActionCard
             icon="schedule"
             label="Clock in"
-            sublabel="9:00 AM – 5:00 PM"
-            description="Record today's attendance."
+            sublabel="Record attendance"
+            description="Clock in or out for today."
+            onClick={() => navigate('/attendance')}
           />
           <QuickActionCard
             icon="event_available"

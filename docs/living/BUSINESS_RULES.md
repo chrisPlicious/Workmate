@@ -32,3 +32,26 @@
 - Emergency Leave: 22h/year, paid
 - Sick Leave: 36h/year, paid, requires attachment
 - Vacation Leave: 73h/year, paid
+
+## Attendance
+
+**Single record per day:** One `attendance_logs` row per `(user_id, work_date)`. UNIQUE constraint enforces this. A second clock-in is blocked.
+
+**Server timestamp is authoritative:** `clock_in_at` and `clock_out_at` are set by the database (`now()`), never by the client.
+
+**Status resolution on clock-in:**
+1. If an approved leave exists for today → `on_leave`
+2. Else if clock-in time (in company timezone) > `company_settings.attendance_cutoff_time` → `late`
+3. Otherwise → `present`
+
+**Timezone:** "Today" and all time comparisons resolve against `company_settings.timezone` (default: `Asia/Manila`). All timestamps stored UTC.
+
+**GPS:** When `company_settings.gps_required = true`, the browser requests location on clock-in. If permission is denied, `location_lat` and `location_lng` are stored as null — clock-in still succeeds. GPS is a deterrent, not enforcement (browser location is spoofable).
+
+**Auto-absent:** A daily Edge Function (`mark-absent`) runs after the cutoff time. It inserts an `absent` record for every active employee with no attendance record for today AND no approved leave today.
+
+**Clock-out:** Updates `clock_out_at` on an existing same-day record. Blocked if no clock-in record exists or already clocked out.
+
+**RLS:** Employees see only own records. Managers see direct reports' records. HR Admin / Super Admin see all.
+
+**Audit:** Every `clock_in` and `clock_out` writes an `audit_logs` row (action: `attendance.clock_in`, `attendance.clock_out`).
