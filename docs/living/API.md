@@ -100,3 +100,65 @@ All endpoints via Supabase PostgREST + RPC functions. RLS enforces access at DB 
 | `getTeamAttendance(date?)` | Manager: direct reports' attendance for a date |
 | `getAttendanceReport(params)` | HR admin: filtered attendance by user/date range |
 | `formatTime(ts, timezone)` | Format UTC timestamp in company timezone |
+
+## Notifications
+
+### RPC Functions
+
+**`create_notification(p_user_id, p_title, p_body, p_type?, p_metadata?)`**
+- Auth: service_role only (internal — not callable from SPA)
+- Returns: `uuid` (new notification id)
+- Called by DB triggers and Edge Functions to write notification rows.
+
+**`create_birthday_reminders()`**
+- Auth: service_role only (Edge Function cron)
+- Returns: integer (count of notifications created)
+- Inserts birthday and work-anniversary notifications for today (company timezone). Idempotent.
+
+### DB Triggers
+
+**`trg_leave_request_notify`** — AFTER INSERT OR UPDATE on `leave_requests`
+- INSERT: notifies employee's manager (if set) of new leave request.
+- UPDATE: notifies employee when status changes to `approved` or `rejected`.
+
+**`trg_announcement_fanout`** — AFTER INSERT on `announcements`
+- Inserts one `notifications` row per active user matching `target_role` (null = all).
+
+### REST (via PostgREST)
+
+**`GET /notifications`** — own rows only (RLS); ordered by `created_at DESC`; limit 50
+**`PATCH /notifications/:id`** — mark as read (own rows only)
+
+**`GET /announcements`** — all authenticated users
+**`POST /announcements`** — hr_admin / super_admin only
+
+### Edge Functions
+
+**`POST /functions/v1/send-notification-email`**
+- Triggered by Database Webhook on `notifications` INSERT (configure in Supabase dashboard).
+- Accepts `{ record: { id } }` (webhook shape) or `{ notification_id }` (direct call).
+- Fetches notification + user email; sends via Resend API.
+- Skips `payslip` type — Phase 6 owns payslip email delivery.
+
+**`POST /functions/v1/birthday-reminders`**
+- Auth: service_role key (internal cron)
+- Calls `create_birthday_reminders()`.
+
+### Client libs
+
+**`src/lib/notifications.ts`**
+
+| Function | Description |
+|---|---|
+| `listNotifications()` | Current user's notifications, newest first, limit 50 |
+| `getUnreadCount()` | Count of unread notifications for current user |
+| `markNotificationRead(id)` | Mark single notification as read |
+| `markAllNotificationsRead()` | Mark all unread as read for current user |
+| `subscribeToNotifications(userId, onNew)` | Supabase Realtime subscription — fires `onNew` on INSERT |
+
+**`src/lib/announcements.ts`**
+
+| Function | Description |
+|---|---|
+| `listAnnouncements()` | All announcements newest first |
+| `createAnnouncement(payload)` | HR admin: post new announcement |

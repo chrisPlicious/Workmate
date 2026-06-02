@@ -2,9 +2,11 @@ import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import BottomNav from './BottomNav'
+import { NotificationsProvider } from '@/contexts/NotificationsContext'
 
 export default function AppShell() {
   return (
+    <NotificationsProvider>
     <div className="flex h-screen overflow-hidden bg-surface">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex">
@@ -25,5 +27,6 @@ export default function AppShell() {
         </div>
       </div>
     </div>
+    </NotificationsProvider>
   )
 }

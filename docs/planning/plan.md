@@ -233,6 +233,7 @@ Acceptance criteria:
 - RLS test: a user sees only their own notifications.
 
 ### Phase 6 — Payslip Email Notification Bridge
+> Updated by impact-analyzer after Phase 5 — notifications schema confirmed. notifications(id, user_id, title, body, type CHECK('leave'|'payslip'|'announcement'|'birthday'|'system'), is_read, metadata jsonb, created_at). Insert payslip rows via service_role call to create_notification() or direct INSERT from Edge Function (service_role bypasses RLS). Realtime already enabled on notifications table via supabase_realtime publication — payslip notifications surface live in the bell immediately. send-notification-email Edge Function exists and skips 'payslip' type — Phase 6 owns payslip email delivery directly. Database Webhook for send-notification-email (non-payslip types) must be configured in Supabase dashboard: Database → Webhooks → notifications table → INSERT event → send-notification-email function.
 Goal: Automatically notify employees when their payslip email arrives and let them view it in-app without storing any payslip data.
 Scope:
 - Set up inbound email webhook with the company's email provider (SendGrid Inbound Parse, Gmail API, or Outlook webhook — confirm with IT which provider is used)
@@ -280,6 +281,7 @@ Acceptance criteria:
 
 ### Phase 8 — Dashboards & Reports
 > Updated by impact-analyzer after Phase 4 — attendance_logs schema confirmed. attendance_rate = COUNT(status IN ('present','late')) / total active employees per day. Use work_date + status indexes (idx_attendance_logs_work_date, idx_attendance_logs_status).
+> Updated by impact-analyzer after Phase 5 — announcements table available (id, title, body, created_by, published_at, target_role). HR Admin dashboard can surface recent announcements count or latest announcement. Unread notification count per user available via notifications(is_read=false) — usable in HR metrics if needed.
 Goal: Give HR Admins and Managers actionable at-a-glance dashboards and exportable reports.
 Scope:
 - HR Admin dashboard: headcount, on-leave today, pending approvals, attendance rate, onboarding completion rate

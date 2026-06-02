@@ -22,6 +22,8 @@ const LeaveTypesPage = lazy(() => import('@/pages/hr-admin/LeaveTypesPage'))
 const ClockPage = lazy(() => import('@/pages/attendance/ClockPage'))
 const TeamAttendancePage = lazy(() => import('@/pages/attendance/TeamAttendancePage'))
 const AttendanceReportPage = lazy(() => import('@/pages/hr-admin/AttendanceReportPage'))
+const NotificationsPage = lazy(() => import('@/pages/notifications/NotificationsPage'))
+const AnnouncementsPage = lazy(() => import('@/pages/hr-admin/AnnouncementsPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -129,6 +131,14 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
+              {
+                path: '/notifications',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <NotificationsPage />
+                  </Suspense>
+                ),
+              },
             ],
           },
 
@@ -198,6 +208,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <AttendanceReportPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/announcements',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <AnnouncementsPage />
                   </Suspense>
                 ),
               },

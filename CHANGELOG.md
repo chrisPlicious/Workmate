@@ -1,5 +1,22 @@
 # Changelog
 
+## [Phase 5 — Approvals & Notifications] — 2026-06-02
+
+### Added
+- Real-time notification centre (`/notifications`) — bell icon with live unread badge, mark-as-read per item, mark-all-as-read
+- `NotificationsContext` — shared unread count across bell and page; Supabase Realtime subscription increments badge on new INSERT
+- Leave workflow auto-notifications: manager notified on employee leave submission; employee notified on approval or rejection (with reviewer comment)
+- Announcement broadcast (`/hr-admin/announcements`) — HR Admin posts to all users or a specific role; DB trigger fans out one notification per targeted employee
+- Birthday and work-anniversary notifications via `birthday-reminders` Edge Function (daily cron, `01:00 UTC`)
+- Transactional email via Resend (`send-notification-email` Edge Function, triggered by Database Webhook on `notifications` INSERT)
+- `notifications` table (RLS: own rows only; Realtime enabled)
+- `announcements` table (RLS: all read; hr_admin/super_admin write)
+- `create_notification()` DB function (service_role only — no client forgery)
+- Sidebar "Notifications" link for all users; "Announcements" link for hr_admin+
+
+### Changed
+- TopBar bell icon replaced placeholder with live `NotificationBell` component
+
 ## [Phase 4 — Attendance & Time Tracking] — 2026-06-02
 
 ### Added

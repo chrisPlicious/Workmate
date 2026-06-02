@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import NotificationBell from '@/components/notifications/NotificationBell'
 
 export default function TopBar() {
   const { user, signOut } = useAuth()
@@ -29,10 +30,7 @@ export default function TopBar() {
 
       {/* Right actions */}
       <div className="flex items-center gap-2">
-        {/* Notifications placeholder — Phase 5 */}
-        <button className="relative flex h-9 w-9 items-center justify-center rounded-full hover:bg-surface-low text-on-surface-variant transition-colors">
-          <span className="material-symbols-outlined icon-sm">notifications</span>
-        </button>
+        <NotificationBell />
 
         {/* Avatar menu */}
         <div className="relative">

@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react'
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '@/lib/notifications'
+import { useNotifications } from '@/contexts/NotificationsContext'
+import type { Notification } from '@/types'
+
+const TYPE_ICONS: Record<string, string> = {
+  leave: 'event_available',
+  payslip: 'receipt_long',
+  announcement: 'campaign',
+  birthday: 'cake',
+  system: 'info',
+}
+
+function timeAgo(iso: string): string {
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000
+  if (diff < 60) return 'just now'
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
+  return `${Math.floor(diff / 86400)}d ago`
+}
+
+export default function NotificationsPage() {
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [loading, setLoading] = useState(true)
+  const { resetUnread, decrementUnread } = useNotifications()
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function load() {
+    setLoading(true)
+    try {
+      setNotifications(await listNotifications())
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleMarkRead(n: Notification) {
+    if (n.is_read) return
+    await markNotificationRead(n.id)
+    setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)))
+    decrementUnread()
+  }
+
+  async function handleMarkAllRead() {
+    await markAllNotificationsRead()
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+    resetUnread()
+  }
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-on-surface">Notifications</h1>
+          {unreadCount > 0 && (
+            <p className="text-sm text-on-surface-variant">{unreadCount} unread</p>
+          )}
+        </div>
+        {unreadCount > 0 && (
+          <button onClick={handleMarkAllRead} className="text-sm text-primary hover:underline">
+            Mark all as read
+          </button>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <span className="material-symbols-outlined animate-spin text-4xl text-primary">
+            progress_activity
+          </span>
+        </div>
+      ) : notifications.length === 0 ? (
+        <div className="rounded-xl border border-outline-variant bg-white p-12 text-center">
+          <span className="material-symbols-outlined text-4xl text-on-surface-variant">
+            notifications_none
+          </span>
+          <p className="mt-2 text-sm text-on-surface-variant">No notifications yet</p>
+        </div>
+      ) : (
+        <div className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-white">
+          {notifications.map((n) => (
+            <div
+              key={n.id}
+              className={`flex gap-3 p-4 transition-colors ${!n.is_read ? 'bg-primary/5' : ''}`}
+            >
+              <div
+                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                  !n.is_read ? 'bg-primary/10 text-primary' : 'bg-surface-low text-on-surface-variant'
+                }`}
+              >
+                <span className="material-symbols-outlined text-base">
+                  {TYPE_ICONS[n.type] ?? 'info'}
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`text-sm ${
+                    !n.is_read ? 'font-semibold text-on-surface' : 'text-on-surface'
+                  }`}
+                >
+                  {n.title}
+                </p>
+                <p className="mt-0.5 text-sm text-on-surface-variant">{n.body}</p>
+                <p className="mt-1 text-xs text-on-surface-variant">{timeAgo(n.created_at)}</p>
+              </div>
+              {!n.is_read && (
+                <button
+                  onClick={() => handleMarkRead(n)}
+                  className="shrink-0 self-start text-xs text-primary hover:underline"
+                >
+                  Mark read
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

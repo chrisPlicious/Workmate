@@ -15,6 +15,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Directory', icon: 'people', to: '/directory', minRole: 'employee' },
   { label: 'Leave', icon: 'event_available', to: '/leave', minRole: 'employee' },
   { label: 'Attendance', icon: 'schedule', to: '/attendance', minRole: 'employee' },
+  { label: 'Notifications', icon: 'notifications', to: '/notifications', minRole: 'employee' },
   { label: 'Payslips', icon: 'receipt_long', to: '/employee/dashboard', minRole: 'employee' },
   { label: 'Onboarding', icon: 'fact_check', to: '/employee/dashboard', minRole: 'employee' },
   { label: 'AI Assistant', icon: 'auto_awesome', to: '/employee/dashboard', minRole: 'employee' },
@@ -23,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Leave Types', icon: 'event_note', to: '/hr-admin/leave-types', minRole: 'hr_admin' },
   { label: 'Attendance Report', icon: 'summarize', to: '/hr-admin/attendance-report', minRole: 'hr_admin' },
   { label: 'HR Dashboard', icon: 'dashboard', to: '/hr-admin/dashboard', minRole: 'hr_admin' },
+  { label: 'Announcements', icon: 'campaign', to: '/hr-admin/announcements', minRole: 'hr_admin' },
   { label: 'Knowledge Base', icon: 'library_books', to: '/hr-admin/dashboard', minRole: 'hr_admin' },
   { label: 'Audit Logs', icon: 'security', to: '/super-admin/dashboard', minRole: 'super_admin' },
 ]
