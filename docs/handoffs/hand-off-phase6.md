@@ -84,7 +84,7 @@ docs/state/project-state.md: Key Decisions Log populated
 | /Phase6 test-runner | 2026-06-03T05:59:19Z | 2026-06-03T06:00:11Z | 52s |
 | /Phase6 impact-analyzer | 2026-06-03T06:00:24Z | 2026-06-03T06:02:14Z | 1m 50s |
 | /Phase6 docs-sync | 2026-06-03T06:02:28Z | 2026-06-03T06:05:27Z | 2m 59s |
-| /Phase6 doc-writer | 2026-06-03T06:05:40Z | — | — |
+| /Phase6 doc-writer | 2026-06-03T06:05:40Z | 2026-06-03T06:08:04Z | 2m 24s |
 
 ---
 

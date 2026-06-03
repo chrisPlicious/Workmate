@@ -195,6 +195,67 @@ describe('NotificationsPage', () => {
   })
 })
 
+// ─── NotificationsPage — payslip CTA (Phase 6) ───────────────────────────────
+
+describe('NotificationsPage — payslip CTA', () => {
+  const PAYSLIP_WITH_BODY: Notification = {
+    id: 'ps-1',
+    user_id: 'user-1',
+    title: 'Your Payslip - June 2026',
+    body: 'Your payslip from Payroll has arrived.',
+    type: 'payslip',
+    is_read: false,
+    metadata: {
+      from_email: 'payroll@company.com',
+      from_name: 'Payroll Dept',
+      subject: 'Your Payslip - June 2026',
+      html_body: '<p>payslip content</p>',
+      received_at: new Date().toISOString(),
+    },
+    created_at: new Date().toISOString(),
+  }
+
+  const PAYSLIP_NO_BODY: Notification = {
+    ...PAYSLIP_WITH_BODY,
+    id: 'ps-2',
+    metadata: { from_email: 'payroll@company.com', subject: 'Payslip' },
+  }
+
+  beforeEach(() => {
+    vi.mocked(NotificationsContextModule.useNotifications).mockReturnValue({
+      unreadCount: 0,
+      resetUnread: vi.fn(),
+      decrementUnread: vi.fn(),
+    })
+  })
+
+  it('shows "View payslip" CTA for payslip notification with html_body', async () => {
+    vi.spyOn(notificationsLib, 'listNotifications').mockResolvedValue([PAYSLIP_WITH_BODY])
+    renderInRouter(<NotificationsPage />)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /view payslip/i })).toBeInTheDocument(),
+    )
+  })
+
+  it('does not show "View payslip" CTA when payslip has no html_body', async () => {
+    vi.spyOn(notificationsLib, 'listNotifications').mockResolvedValue([PAYSLIP_NO_BODY])
+    renderInRouter(<NotificationsPage />)
+    await waitFor(() =>
+      expect(screen.getByText('Your Payslip - June 2026')).toBeInTheDocument(),
+    )
+    expect(screen.queryByRole('button', { name: /view payslip/i })).not.toBeInTheDocument()
+  })
+
+  it('does not show "View payslip" CTA for non-payslip notification', async () => {
+    vi.spyOn(notificationsLib, 'listNotifications').mockResolvedValue([MOCK_NOTIF_UNREAD])
+    renderInRouter(<NotificationsPage />)
+    await waitFor(() =>
+      expect(screen.getByText('Leave Request Approved')).toBeInTheDocument(),
+    )
+    expect(screen.queryByRole('button', { name: /view payslip/i })).not.toBeInTheDocument()
+  })
+})
+
 // ─── AnnouncementsPage ───────────────────────────────────────────────────────
 
 describe('AnnouncementsPage', () => {
