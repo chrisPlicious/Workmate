@@ -23,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Team Attendance', icon: 'groups', to: '/attendance/team', minRole: 'manager' },
   { label: 'Leave Types', icon: 'event_note', to: '/hr-admin/leave-types', minRole: 'hr_admin' },
   { label: 'Attendance Report', icon: 'summarize', to: '/hr-admin/attendance-report', minRole: 'hr_admin' },
+  { label: 'Leave Report', icon: 'event_note', to: '/hr-admin/leave-report', minRole: 'hr_admin' },
   { label: 'HR Dashboard', icon: 'dashboard', to: '/hr-admin/dashboard', minRole: 'hr_admin' },
   { label: 'Announcements', icon: 'campaign', to: '/hr-admin/announcements', minRole: 'hr_admin' },
   { label: 'Onboarding Mgmt', icon: 'fact_check', to: '/hr-admin/onboarding', minRole: 'hr_admin' },

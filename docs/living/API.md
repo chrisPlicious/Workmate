@@ -186,3 +186,41 @@ Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `o
 ### Storage bucket
 
 `knowledge-documents` — private, 50MB limit, accepted: PDF, Word (.doc/.docx), plain text
+
+## Dashboards & Reports
+
+### Edge Function (`get-dashboard-metrics`)
+
+**`POST /functions/v1/get-dashboard-metrics`**
+- Auth: hr_admin or super_admin (JWT verified via admin client; role checked in `users` table)
+- Returns:
+  ```json
+  {
+    "headcount": 42,
+    "on_leave_today": 3,
+    "pending_approvals": 7,
+    "attendance_rate": 85,
+    "onboarding_completion_rate": 72
+  }
+  ```
+- Errors: `401 Unauthorized`, `403 Forbidden`
+- Notes: Uses service-role key to bypass RLS for org-wide aggregates. Attendance rate = present+late count / active employees × 100 for today. Onboarding completion rate = AVG(per-user completion %) across all users with tasks.
+
+### Client lib (`src/lib/dashboard.ts`)
+
+| Function | Description |
+|---|---|
+| `getHrDashboardMetrics()` | HR Admin: invoke `get-dashboard-metrics` Edge Function; returns 5 org-wide metrics |
+| `getTeamLeaveCalendar(startDate, endDate)` | Manager: approved leave requests in date range for direct-report team (RLS-filtered) |
+| `getLeaveReport(params)` | HR Admin: all leave requests filtered by departmentId?, startDate, endDate, status? |
+
+**`getLeaveReport` params:**
+```typescript
+{
+  departmentId?: string   // optional — pre-filters by users in dept
+  startDate: string       // inclusive, YYYY-MM-DD
+  endDate: string         // inclusive, YYYY-MM-DD (filters on start_date)
+  status?: string         // 'all' | 'pending' | 'approved' | 'rejected' | 'cancelled'
+}
+```
+Returns `LeaveReportRow[]` — each row: `id, full_name, department, leave_type, start_date, end_date, days_count, status, reason`.

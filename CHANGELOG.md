@@ -1,5 +1,19 @@
 # Changelog
 
+## [Phase 8 — Dashboards & Reports] — 2026-06-03
+
+### Added
+- `get-dashboard-metrics` Edge Function — org-wide metrics (headcount, on-leave today, pending approvals, attendance rate, onboarding completion rate) served via service-role key for RLS-bypassing aggregation
+- HR Admin Dashboard (`/hr-admin/dashboard`) — live metric cards, click-through links to detail pages, Reports + Management quick-link panels
+- Manager Dashboard (`/manager/dashboard`) — pending leave queue, team attendance today, 14-day leave calendar for direct reports
+- Leave Report page (`/hr-admin/leave-report`) — filter by department / date range / status, results table, CSV export
+- `src/lib/dashboard.ts` — `getHrDashboardMetrics()`, `getTeamLeaveCalendar()`, `getLeaveReport()`
+- Sidebar: "Leave Report" nav item for hr_admin+
+
+### Changed
+- HR Admin Dashboard was a static placeholder → now shows live metrics via Edge Function
+- Manager Dashboard was a static placeholder → now shows real team data
+
 ## [Phase 7 — Onboarding Tracking] — 2026-06-03
 
 ### Added

@@ -28,6 +28,7 @@ const PayslipViewerPage = lazy(() => import('@/pages/payslip/PayslipViewerPage')
 const OnboardingPage = lazy(() => import('@/pages/onboarding/OnboardingPage'))
 const OnboardingManagementPage = lazy(() => import('@/pages/hr-admin/OnboardingManagementPage'))
 const KnowledgeBasePage = lazy(() => import('@/pages/hr-admin/KnowledgeBasePage'))
+const LeaveReportPage = lazy(() => import('@/pages/hr-admin/LeaveReportPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -252,6 +253,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <KnowledgeBasePage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/leave-report',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <LeaveReportPage />
                   </Suspense>
                 ),
               },

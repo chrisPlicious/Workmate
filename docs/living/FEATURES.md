@@ -37,7 +37,21 @@ Summary: New employees receive an auto-assigned onboarding checklist via DB trig
 Origin: Phase 7 — Onboarding Tracking
 
 ## Knowledge Base
-> Updated: Phase 7 — Onboarding Tracking
 Status: Active (documents stored; embeddings deferred to Phase 9)
 Summary: HR Admins upload company documents (PDF, Word, plain text; max 50MB) to a private Supabase Storage bucket. Documents are categorised as policy | onboarding | handbook | benefits, listed and filterable at /hr-admin/knowledge-base. Documents can be activated/deactivated and downloaded via signed URL. Embedding pipeline and RAG search wired in Phase 9.
 Origin: Phase 7 — Onboarding Tracking
+
+## HR Admin Dashboard
+Status: Active
+Summary: Real-time org-wide metrics card grid at /hr-admin/dashboard: Headcount (active non-deleted employees), On Leave Today (approved leaves covering today's date), Pending Approvals (pending leave requests), Attendance Rate (present+late / active employees × 100 for today), Onboarding Completion Rate (AVG per-user completion %). Metrics are served by the `get-dashboard-metrics` Edge Function using service-role key for org-wide aggregation. Clickable cards link to relevant detail pages. Quick-link panels for Reports and Management sections.
+Origin: Phase 8 — Dashboards & Reports
+
+## Manager Dashboard
+Status: Active
+Summary: Team-scoped dashboard at /manager/dashboard: summary stat row (present today, on leave, pending approvals count), pending leave request queue with requester name/dates and links to /leave/approvals, team attendance today with status badges and links to /attendance/team, 14-day team leave calendar (approved leave covering the upcoming two weeks). All data filtered to direct reports via RLS.
+Origin: Phase 8 — Dashboards & Reports
+
+## Leave Report
+Status: Active
+Summary: HR Admins export leave request data at /hr-admin/leave-report. Filters: department (dropdown from departments table), start date, end date, status (all/pending/approved/rejected/cancelled). Results table shows employee, department, leave type, dates, days count, and status badge. Export CSV button downloads filtered results as a correctly quoted CSV file.
+Origin: Phase 8 — Dashboards & Reports
