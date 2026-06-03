@@ -57,30 +57,3 @@
 **RLS:** Employees see only own records. Managers see direct reports' records. HR Admin / Super Admin see all.
 
 **Audit:** Every `clock_in` and `clock_out` writes an `audit_logs` row (action: `attendance.clock_in`, `attendance.clock_out`).
-
-## Notifications
-
-**Ownership:** No user may insert a notification for themselves or others directly. All writes go through `create_notification()` (service_role only) or the DB triggers `notify_on_leave_change` and `fan_out_announcement`.
-
-**Types:** `leave`, `payslip`, `announcement`, `birthday`, `system`.
-
-**Leave notifications:**
-- Leave submitted → manager notified (if `users.manager_id` is set). If no manager, no notification is sent — the approvals page surfaces pending requests anyway.
-- Leave approved → employee notified.
-- Leave rejected → employee notified (with reviewer comment if present).
-
-**Announcement fan-out:** When an HR Admin inserts an `announcements` row, a DB trigger inserts one `notifications` row per active user matching `target_role` (null = all roles).
-
-**Birthday/anniversary:** A daily Edge Function cron (`birthday-reminders`) calls `create_birthday_reminders()` which inserts birthday and work-anniversary notifications. Idempotent — duplicates for the same user on the same day are skipped.
-
-**RLS:** A user reads only their own `notifications` rows. Users may mark their own notifications as read (`UPDATE is_read`). No direct client INSERT allowed.
-
-**Realtime:** The `notifications` table is in the `supabase_realtime` publication. The SPA subscribes on mount — new rows surface live in the bell badge without polling.
-
-## Announcements
-
-**Who can post:** HR Admin and Super Admin only.
-
-**Targeting:** `target_role = NULL` reaches all active employees. A specific role value (e.g. `'manager'`) restricts delivery to users with that role at announcement creation time. Role changes after posting do not retroactively affect delivered notifications.
-
-**Read-only for recipients:** Employees cannot delete or update announcement notifications. HR Admin can create announcements; no edit or delete flow at launch.
