@@ -25,6 +25,9 @@ const AttendanceReportPage = lazy(() => import('@/pages/hr-admin/AttendanceRepor
 const NotificationsPage = lazy(() => import('@/pages/notifications/NotificationsPage'))
 const AnnouncementsPage = lazy(() => import('@/pages/hr-admin/AnnouncementsPage'))
 const PayslipViewerPage = lazy(() => import('@/pages/payslip/PayslipViewerPage'))
+const OnboardingPage = lazy(() => import('@/pages/onboarding/OnboardingPage'))
+const OnboardingManagementPage = lazy(() => import('@/pages/hr-admin/OnboardingManagementPage'))
+const KnowledgeBasePage = lazy(() => import('@/pages/hr-admin/KnowledgeBasePage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -148,6 +151,14 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
+              {
+                path: '/onboarding',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <OnboardingPage />
+                  </Suspense>
+                ),
+              },
             ],
           },
 
@@ -225,6 +236,22 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <AnnouncementsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/onboarding',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <OnboardingManagementPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/knowledge-base',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <KnowledgeBasePage />
                   </Suspense>
                 ),
               },

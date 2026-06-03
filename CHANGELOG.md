@@ -1,5 +1,24 @@
 # Changelog
 
+## [Phase 7 — Onboarding Tracking] — 2026-06-03
+
+### Added
+- `onboarding_tasks` table — global task templates (title, description, category, order_index, is_required)
+- `onboarding_progress` table — per-employee task completion tracking (UNIQUE user_id+task_id)
+- `knowledge_documents` table — document metadata for HR-uploaded files
+- `knowledge-documents` storage bucket — private, 50MB limit, PDF/Word/text
+- DB trigger: new user → auto-assigned all current tasks; new task → auto-assigned to all active users
+- `OnboardingPage` (`/onboarding`) — employee checklist with progress bar, expandable cards, checkbox complete/uncomplete, Required badge
+- `OnboardingManagementPage` (`/hr-admin/onboarding`) — HR Admin task template CRUD + employee completion overview with re-assign
+- `KnowledgeBasePage` (`/hr-admin/knowledge-base`) — document upload, label filter chips, activate/deactivate, signed-URL download, delete
+- `src/lib/onboarding.ts` + `src/lib/knowledge.ts` — full API layer
+- `src/types/onboarding.ts` — TypeScript types for all Phase 7 entities
+- Sidebar: "Onboarding" nav item wired to `/onboarding` (employee+); "Onboarding Mgmt" + "Knowledge Base" wired (hr_admin+)
+
+### Changed
+- Sidebar "Onboarding" was placeholder `/employee/dashboard` → now `/onboarding`
+- Sidebar "Knowledge Base" was placeholder `/hr-admin/dashboard` → now `/hr-admin/knowledge-base`
+
 ## [Phase 6 — Payslip Email Notification Bridge] — 2026-06-03
 
 ### Added

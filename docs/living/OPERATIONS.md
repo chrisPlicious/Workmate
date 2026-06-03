@@ -28,6 +28,18 @@
 **Path:** `supabase/functions/send-notification-email/index.ts`
 **Note:** Skips `type='payslip'` notifications — payslip Resend email is sent directly by `receive-payslip-email` instead.
 
+## Storage Buckets
+
+> Updated: Phase 7 — Onboarding Tracking
+
+### knowledge-documents
+**Bucket ID:** `knowledge-documents`
+**Visibility:** Private (no public access)
+**File size limit:** 50 MB
+**Accepted types:** PDF, Word (.doc/.docx), plain text
+**Access:** Authenticated read via signed URLs (1h expiry). HR Admin / Super Admin write.
+**Note:** Bucket created via migration `20260603000000_phase7_onboarding.sql`. Storage RLS policies applied in same migration.
+
 ## Company Settings (singleton)
 
 Managed in Supabase dashboard or via super_admin UI (planned Phase 11).

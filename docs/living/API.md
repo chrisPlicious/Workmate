@@ -142,3 +142,47 @@ Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `o
 |---|---|---|
 | `payslip_sender_allowlist` | `text[]` | Emails allowed as payslip senders. Empty = allow all. |
 | `email_provider_config` | `jsonb` | `{ "strict_auth": true }` = reject if both SPF and DKIM fail. |
+
+## Onboarding & Knowledge Base
+
+> Updated: Phase 7 — Onboarding Tracking
+
+### REST (via PostgREST)
+
+**`GET /onboarding_tasks`** — all authenticated; ordered by `order_index`
+**`GET /onboarding_progress`** — employee: own rows; hr_admin/super_admin: all rows (with task join)
+**`GET /knowledge_documents`** — all authenticated: active only; hr_admin/super_admin: all
+
+### Client lib (`src/lib/onboarding.ts`)
+
+| Function | Description |
+|---|---|
+| `listOnboardingTasks()` | All task templates ordered by order_index |
+| `createOnboardingTask(payload)` | HR admin: create template |
+| `updateOnboardingTask(id, patch)` | HR admin: edit template |
+| `deleteOnboardingTask(id)` | HR admin: delete template |
+| `getMyOnboardingProgress()` | Employee: own progress with task join |
+| `completeOnboardingTask(progressId)` | Employee: mark complete |
+| `uncompleteOnboardingTask(progressId)` | Employee: unmark complete |
+| `assignTasksToEmployee(userId)` | HR admin: upsert all tasks for an employee |
+| `getEmployeesOnboardingStatus()` | HR admin: all employees + completion % |
+| `getEmployeeTaskDetails(userId)` | HR admin: specific employee task list |
+
+### Client lib (`src/lib/knowledge.ts`)
+
+| Function | Description |
+|---|---|
+| `listKnowledgeDocuments(activeOnly?)` | List documents; default active only |
+| `uploadKnowledgeDocument(file, meta)` | HR admin: upload to storage + insert row |
+| `toggleKnowledgeDocument(id, isActive)` | HR admin: activate/deactivate |
+| `deleteKnowledgeDocument(id, filePath)` | HR admin: remove from storage + delete row |
+| `getDocumentDownloadUrl(filePath)` | Get 1-hour signed URL for download |
+
+### DB Triggers (automatic)
+
+**`trg_assign_onboarding_on_new_user`** — on `users INSERT`: assigns all current tasks to new user
+**`trg_assign_task_to_all_users`** — on `onboarding_tasks INSERT`: assigns new task to all active users
+
+### Storage bucket
+
+`knowledge-documents` — private, 50MB limit, accepted: PDF, Word (.doc/.docx), plain text

@@ -280,6 +280,7 @@ Acceptance criteria:
 
 ### Phase 8 — Dashboards & Reports
 > Updated by impact-analyzer after Phase 4 — attendance_logs schema confirmed. attendance_rate = COUNT(status IN ('present','late')) / total active employees per day. Use work_date + status indexes (idx_attendance_logs_work_date, idx_attendance_logs_status).
+> Updated by impact-analyzer after Phase 7 — onboarding completion rate formula confirmed: COUNT(is_complete=true) / COUNT(*) FROM onboarding_progress GROUP BY user_id, then aggregate org-wide as AVG(completion_pct). Use idx_onboarding_progress_complete index. RLS: hr_admin/super_admin see all rows.
 Goal: Give HR Admins and Managers actionable at-a-glance dashboards and exportable reports.
 Scope:
 - HR Admin dashboard: headcount, on-leave today, pending approvals, attendance rate, onboarding completion rate
@@ -299,6 +300,7 @@ Acceptance criteria:
 - RLS test: manager dashboard exposes only direct reports' data.
 
 ### Phase 9 — AI Knowledge Assistant (Read-Only)
+> Updated by impact-analyzer after Phase 7 — knowledge_documents table confirmed: columns file_path, file_name, label, is_active, mime_type. Storage bucket: 'knowledge-documents' (private). Embedding pipeline reads file_path → downloads via signed URL → chunks → embeds. Filter is_active=true only. Label enum: policy|onboarding|handbook|benefits.
 > Updated by impact-analyzer after Phase 6 — payslip data now available. Query `notifications WHERE type='payslip' AND user_id=<current>` ordered by created_at DESC for payslip history. Inject into AI context: `subject`, `from_name`, `received_at` from `metadata` only — do NOT inject `html_body` (too large, privacy boundary). Answers "when was my last payslip?" and "how many payslips this year?" resolve from this table.
 Goal: Enable employees to ask natural-language questions about their own HR data and company policies, with answers drawn from live data and uploaded documents via RAG.
 Scope:

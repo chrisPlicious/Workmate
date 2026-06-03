@@ -8,9 +8,9 @@
 
 ```
 Project:        MyHR
-Current Phase:  6
+Current Phase:  7
 Phase Status:   🔄 In Progress
-Next Phase:     7 — Onboarding Tracking
+Next Phase:     8 — Dashboards & Reports
 Last Updated:   2026-06-03
 ```
 
@@ -25,8 +25,8 @@ Last Updated:   2026-06-03
 | Phase 3 | ✅ Pass | 2026-06-02 | Leave Management |
 | Phase 4 | ✅ Pass | 2026-06-02 | Attendance & Time Tracking |
 | Phase 5 | ✅ Pass | 2026-06-03 | Approvals & Notifications — M5-10 deferred (cron not yet scheduled) |
-| Phase 6 | 🔄 In Progress | — | Payslip Email Notification Bridge |
-| Phase 7 | ⏳ Locked | — | Onboarding Tracking |
+| Phase 6 | ✅ Pass | 2026-06-03 | Payslip Email Notification Bridge — SendGrid config + allowlist deferred to ops |
+| Phase 7 | 🔄 In Progress | — | Onboarding Tracking |
 | Phase 8 | ⏳ Locked | — | Dashboards & Reports |
 | Phase 9 | ⏳ Locked | — | AI Knowledge Assistant (Read-Only) |
 | Phase 10 | ⏳ Locked | — | AI Transactional Assistant |
@@ -40,6 +40,9 @@ Last Updated:   2026-06-03
 
 | Phase | Decision | Why | Affects |
 |---|---|---|---|
+| Phase 7 | DB trigger auto-assigns all tasks to new users on INSERT + new task to all existing users | Removes manual assign step; ensures no employee misses a task | onboarding_progress, EmployeeFormPage |
+| Phase 7 | onboarding_tasks are global templates (not per-department) | Simplest model matching scope; no department filter in acceptance criteria | onboarding lib, Phase 8 completion rate |
+| Phase 7 | knowledge-documents storage bucket private (signed URLs for access) | Documents contain sensitive HR content; public bucket inappropriate | Phase 9 embedding pipeline |
 | Phase 6 | SendGrid Inbound Parse format used for webhook | Plan's dummy-data strategy; isolate provider parsing layer for easy swap | receive-payslip-email edge function |
 | Phase 6 | Webhook auth via query-param `?secret=` | Simplest auth for inbound webhook URL config; secret set as Supabase Edge Function secret | All payslip webhook calls |
 | Phase 6 | `sandbox=""` (no permissions) on payslip iframe | Strictest possible CSP; prevents all scripts, forms, network from payslip HTML | PayslipViewerPage |

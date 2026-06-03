@@ -79,3 +79,25 @@
 **RLS:** Payslip notifications follow standard `notifications` RLS — employee sees own rows only. HR Admin cannot read employee payslip `html_body` via the UI (HR admin fallback notifications are `type='system'` with no `html_body`).
 
 **Idempotency:** No deduplication — each inbound webhook call creates a new notification. SendGrid may retry on non-200; the function always returns 200 on processed (rejected or accepted), preventing retries on business-logic rejects.
+
+## Onboarding Tracking
+
+> Updated: Phase 7 — Onboarding Tracking
+
+**Task templates:** Global — one set of `onboarding_tasks` shared across all employees. No per-department templates in Phase 7.
+
+**Auto-assignment — new user:** DB trigger `trg_assign_onboarding_on_new_user` fires on `users INSERT`. Inserts one `onboarding_progress` row per existing task for the new user. `ON CONFLICT DO NOTHING` — safe to call repeatedly.
+
+**Auto-assignment — new task:** DB trigger `trg_assign_task_to_all_users` fires on `onboarding_tasks INSERT`. Inserts one `onboarding_progress` row per active, non-deleted user. `ON CONFLICT DO NOTHING`.
+
+**Completion:** Employee marks own tasks complete/incomplete. `completed_at` is set to server time on complete; cleared on uncomplete. Only the owning employee or hr_admin/super_admin can update a progress row.
+
+**Progress calculation:** `completion_pct = completed_tasks / total_tasks * 100`, rounded to nearest integer. 0% when no tasks assigned.
+
+**RLS:** Employee sees only own `onboarding_progress` rows. HR Admin / Super Admin see all rows. All authenticated users read `onboarding_tasks` (templates are not secret). All authenticated users read active `knowledge_documents`; hr_admin/super_admin read all (including inactive).
+
+**Knowledge documents:** Stored in Supabase Storage bucket `knowledge-documents` (private). Metadata row in `knowledge_documents` table. `is_active = false` hides document from all users except hr_admin/super_admin. Deactivating does NOT delete the file — allows reactivation. Delete removes both storage file and metadata row.
+
+**File constraints:** Max 50 MB. Accepted MIME types: `application/pdf`, `application/msword`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `text/plain`. Enforced at storage bucket level.
+
+**Embeddings:** Deferred to Phase 9. Documents stored now; chunking + vector embedding pipeline built in Phase 9.

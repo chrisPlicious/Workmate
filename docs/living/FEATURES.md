@@ -29,3 +29,15 @@ Origin: Phase 4 — Attendance & Time Tracking
 Status: Active
 Summary: Payslips emailed by the payroll system are intercepted via a SendGrid Inbound Parse webhook and delivered to employees as in-app notifications (type='payslip') with a real-time bell badge. Employees click "View payslip" in the notifications list to open a sandboxed in-app viewer that renders the original email HTML in a restricted iframe (no scripts, no network, strict CSP). A Resend transactional email alerts the employee that a new payslip is available. Unknown recipient emails route to HR Admin for manual review. Sender allowlist and SPF/DKIM strictness are configurable per company settings.
 Origin: Phase 6 — Payslip Email Notification Bridge
+
+## Onboarding Tracking
+> Updated: Phase 7 — Onboarding Tracking
+Status: Active
+Summary: New employees receive an auto-assigned onboarding checklist via DB trigger. Employees view their checklist at /onboarding — expandable task cards with checkbox completion, progress bar (X of Y, percentage), and Required badges. HR Admins manage global task templates (create/edit/delete, order, required flag) and view per-employee completion status at /hr-admin/onboarding. New tasks are auto-assigned to all existing active users via DB trigger.
+Origin: Phase 7 — Onboarding Tracking
+
+## Knowledge Base
+> Updated: Phase 7 — Onboarding Tracking
+Status: Active (documents stored; embeddings deferred to Phase 9)
+Summary: HR Admins upload company documents (PDF, Word, plain text; max 50MB) to a private Supabase Storage bucket. Documents are categorised as policy | onboarding | handbook | benefits, listed and filterable at /hr-admin/knowledge-base. Documents can be activated/deactivated and downloaded via signed URL. Embedding pipeline and RAG search wired in Phase 9.
+Origin: Phase 7 — Onboarding Tracking

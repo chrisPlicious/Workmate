@@ -1,6 +1,7 @@
 export * from './leave'
 export * from './attendance'
 export * from './notifications'
+export * from './onboarding'
 
 export type UserRole = 'employee' | 'manager' | 'hr_admin' | 'super_admin'
 
