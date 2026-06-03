@@ -1,5 +1,19 @@
 # Changelog
 
+## [Phase 6 — Payslip Email Notification Bridge] — 2026-06-03
+
+### Added
+- `receive-payslip-email` Edge Function — receives SendGrid Inbound Parse webhook, verifies secret, enforces sender allowlist, sanitizes HTML (strips scripts/iframes/forms/on* handlers/javascript: URLs), matches employee by `to` address, writes `notifications` row (type='payslip'), sends Resend arrival email
+- Fallback: unmatched recipient emails notify all hr_admin users (type='system') for manual review
+- `PayslipViewerPage` (`/payslip/:notificationId`) — in-app payslip viewer; renders payslip HTML in `<iframe sandbox="" referrerpolicy="no-referrer">` with strict CSP meta (`default-src 'none'; style-src 'unsafe-inline'; img-src data:;`); shows sender, subject, received date; marks notification as read on load
+- "View payslip" CTA on notification list items when `type='payslip'` and `html_body` present
+- Distinct payslip icon on notifications list: `payments` icon with `mail` badge overlay
+- Sidebar "Payslips" nav item wired to `/notifications` (was placeholder `/employee/dashboard`)
+
+### Changed
+- `send-notification-email` already skips `type='payslip'` (stub from Phase 5); payslip Resend email now handled by `receive-payslip-email` directly
+- `notifications.type` check constraint already included 'payslip' from Phase 5 — no schema change needed
+
 ## [Phase 5 — Approvals & Notifications] — 2026-06-02
 
 ### Added

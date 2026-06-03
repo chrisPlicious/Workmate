@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -9,7 +10,7 @@ import type { Notification } from '@/types'
 
 const TYPE_ICONS: Record<string, string> = {
   leave: 'event_available',
-  payslip: 'receipt_long',
+  payslip: 'payments',
   announcement: 'campaign',
   birthday: 'cake',
   system: 'info',
@@ -27,6 +28,7 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const { resetUnread, decrementUnread } = useNotifications()
+  const navigate = useNavigate()
 
   useEffect(() => {
     load()
@@ -92,14 +94,23 @@ export default function NotificationsPage() {
               key={n.id}
               className={`flex gap-3 p-4 transition-colors ${!n.is_read ? 'bg-primary/5' : ''}`}
             >
-              <div
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                  !n.is_read ? 'bg-primary/10 text-primary' : 'bg-surface-low text-on-surface-variant'
-                }`}
-              >
-                <span className="material-symbols-outlined text-base">
-                  {TYPE_ICONS[n.type] ?? 'info'}
-                </span>
+              <div className="relative mt-0.5 shrink-0">
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                    !n.is_read ? 'bg-primary/10 text-primary' : 'bg-surface-low text-on-surface-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-base">
+                    {TYPE_ICONS[n.type] ?? 'info'}
+                  </span>
+                </div>
+                {n.type === 'payslip' && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary">
+                    <span className="material-symbols-outlined text-white" style={{ fontSize: '9px' }}>
+                      mail
+                    </span>
+                  </span>
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <p
@@ -110,7 +121,17 @@ export default function NotificationsPage() {
                   {n.title}
                 </p>
                 <p className="mt-0.5 text-sm text-on-surface-variant">{n.body}</p>
-                <p className="mt-1 text-xs text-on-surface-variant">{timeAgo(n.created_at)}</p>
+                <div className="mt-1 flex items-center gap-3">
+                  <p className="text-xs text-on-surface-variant">{timeAgo(n.created_at)}</p>
+                  {n.type === 'payslip' && n.metadata && (n.metadata as Record<string, unknown>).html_body && (
+                    <button
+                      onClick={() => navigate(`/payslip/${n.id}`)}
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      View payslip
+                    </button>
+                  )}
+                </div>
               </div>
               {!n.is_read && (
                 <button

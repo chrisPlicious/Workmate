@@ -299,6 +299,7 @@ Acceptance criteria:
 - RLS test: manager dashboard exposes only direct reports' data.
 
 ### Phase 9 — AI Knowledge Assistant (Read-Only)
+> Updated by impact-analyzer after Phase 6 — payslip data now available. Query `notifications WHERE type='payslip' AND user_id=<current>` ordered by created_at DESC for payslip history. Inject into AI context: `subject`, `from_name`, `received_at` from `metadata` only — do NOT inject `html_body` (too large, privacy boundary). Answers "when was my last payslip?" and "how many payslips this year?" resolve from this table.
 Goal: Enable employees to ask natural-language questions about their own HR data and company policies, with answers drawn from live data and uploaded documents via RAG.
 Scope:
 - Enable pgvector extension in Supabase
@@ -347,6 +348,7 @@ Acceptance criteria:
 - Long conversation stays within token budget via rolling summary.
 
 ### Phase 11 — Polish, Testing & Launch
+> Updated by impact-analyzer after Phase 6 — production launch must include: (1) set `PAYSLIP_WEBHOOK_SECRET` secret in Supabase Edge Function config; (2) configure SendGrid Inbound Parse webhook URL `https://<project-ref>.supabase.co/functions/v1/receive-payslip-email?secret=<PAYSLIP_WEBHOOK_SECRET>`; (3) populate `company_settings.payslip_sender_allowlist` with actual payroll sender address(es); (4) E2E payslip flow: send test email via SendGrid → verify notification appears + Resend email arrives + iframe renders in `/payslip/:id`.
 Goal: Harden the app for production, fix edge cases, and launch to all 200–1,000 employees.
 Scope:
 - End-to-end testing of all flows (leave, attendance, payslips, notifications, AI assistant) with Playwright across multiple browsers

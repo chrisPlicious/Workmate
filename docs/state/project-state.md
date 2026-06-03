@@ -38,7 +38,13 @@ Last Updated:   2026-06-03
 
 ## Key Decisions Log
 
-_(populated by doc-writer as the build progresses)_
+| Phase | Decision | Why | Affects |
+|---|---|---|---|
+| Phase 6 | SendGrid Inbound Parse format used for webhook | Plan's dummy-data strategy; isolate provider parsing layer for easy swap | receive-payslip-email edge function |
+| Phase 6 | Webhook auth via query-param `?secret=` | Simplest auth for inbound webhook URL config; secret set as Supabase Edge Function secret | All payslip webhook calls |
+| Phase 6 | `sandbox=""` (no permissions) on payslip iframe | Strictest possible CSP; prevents all scripts, forms, network from payslip HTML | PayslipViewerPage |
+| Phase 6 | html_body NOT exposed to AI context in Phase 9 | Privacy boundary + token budget; subject+received_at sufficient for payslip queries | Phase 9 AI context injection |
+| Phase 6 | Sidebar "Payslips" nav wires to /notifications | Payslip list IS the notifications list (type=payslip); no separate list page in scope | Sidebar, routing |
 
 ---
 

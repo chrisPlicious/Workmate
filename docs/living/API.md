@@ -100,3 +100,45 @@ All endpoints via Supabase PostgREST + RPC functions. RLS enforces access at DB 
 | `getTeamAttendance(date?)` | Manager: direct reports' attendance for a date |
 | `getAttendanceReport(params)` | HR admin: filtered attendance by user/date range |
 | `formatTime(ts, timezone)` | Format UTC timestamp in company timezone |
+
+## Payslip Email Bridge
+
+> Updated: Phase 6 — Payslip Email Notification Bridge
+
+### Edge Functions
+
+**`POST /functions/v1/receive-payslip-email?secret=<PAYSLIP_WEBHOOK_SECRET>`**
+- Auth: query-param `secret` matched against `PAYSLIP_WEBHOOK_SECRET` Edge Function secret
+- Content-Type: `multipart/form-data` (SendGrid Inbound Parse format)
+- Fields consumed: `from`, `to`, `subject`, `html` (or `text`), `dkim`, `SPF`
+- Flow: verify secret → check sender allowlist → sanitize HTML → match employee by `to` email → `create_notification(type='payslip')` → send Resend arrival email
+- Fallback: if `to` email matches no active employee, notifies all hr_admin users with type='system'
+- Returns: `{ received: true, notification_id? }` or `{ rejected: 'sender_not_allowed' | 'auth_failed' }`
+
+### Notification metadata shape (type = 'payslip')
+
+```json
+{
+  "from_email": "payroll@company.com",
+  "from_name": "Payroll Dept",
+  "subject": "Your Payslip - June 2026",
+  "html_body": "<sanitized html>",
+  "received_at": "2026-06-03T05:00:00.000Z"
+}
+```
+
+Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `on*` handlers, and `javascript:` URLs before storage.
+
+### Client route
+
+**`GET /payslip/:notificationId`** — all authenticated users
+- Fetches notification by id directly from `notifications` table (RLS: own row only)
+- Renders `metadata.html_body` in `<iframe sandbox="" referrerpolicy="no-referrer">` with CSP meta tag: `default-src 'none'; style-src 'unsafe-inline'; img-src data:;`
+- Marks notification as read on load
+
+### company_settings fields used
+
+| Field | Type | Purpose |
+|---|---|---|
+| `payslip_sender_allowlist` | `text[]` | Emails allowed as payslip senders. Empty = allow all. |
+| `email_provider_config` | `jsonb` | `{ "strict_auth": true }` = reject if both SPF and DKIM fail. |

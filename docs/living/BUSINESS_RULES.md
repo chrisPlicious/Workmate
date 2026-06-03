@@ -57,3 +57,25 @@
 **RLS:** Employees see only own records. Managers see direct reports' records. HR Admin / Super Admin see all.
 
 **Audit:** Every `clock_in` and `clock_out` writes an `audit_logs` row (action: `attendance.clock_in`, `attendance.clock_out`).
+
+## Payslip Email Bridge
+
+> Updated: Phase 6 — Payslip Email Notification Bridge
+
+**Trigger:** Inbound email to the payroll recipient address, intercepted via SendGrid Inbound Parse webhook.
+
+**Sender allowlist:** If `company_settings.payslip_sender_allowlist` is non-empty, emails from addresses NOT in the list are silently rejected (returns HTTP 200 to SendGrid — no retry storm). Empty allowlist = accept all senders.
+
+**SPF/DKIM enforcement:** When `company_settings.email_provider_config.strict_auth = true`, emails failing BOTH SPF and DKIM are rejected. Default: off (permissive, allowlist is the primary guard).
+
+**Employee matching:** Matched by `to` email address against `users.email` (active users only). One payslip notification per matching employee.
+
+**Fallback — unknown recipient:** If no active employee matches the `to` address, one `system` notification is created for each active hr_admin user. Body includes the unmatched `to` address for manual investigation.
+
+**HTML sanitization:** Before storage, `html_body` is stripped of: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>` tags and content; all `on*` event attributes; all `javascript:` hrefs/srcs. Max stored size: 500 KB.
+
+**Viewer security:** Payslip HTML renders in an `<iframe sandbox="" referrerpolicy="no-referrer">` with a Content-Security-Policy meta tag (`default-src 'none'; style-src 'unsafe-inline'; img-src data:;`). No scripts, no forms, no external network, no parent-frame access.
+
+**RLS:** Payslip notifications follow standard `notifications` RLS — employee sees own rows only. HR Admin cannot read employee payslip `html_body` via the UI (HR admin fallback notifications are `type='system'` with no `html_body`).
+
+**Idempotency:** No deduplication — each inbound webhook call creates a new notification. SendGrid may retry on non-200; the function always returns 200 on processed (rejected or accepted), preventing retries on business-logic rejects.

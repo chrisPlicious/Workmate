@@ -23,3 +23,9 @@ Origin: Phase 3 — Leave Management
 Status: Active
 Summary: Employees clock in/out from the browser; server timestamp is authoritative. Status auto-resolved as Present (on time), Late (after cutoff), or On Leave (approved leave day). Optional GPS capture when company setting requires it — denial shows a non-blocking notice but clock-in still succeeds. Employees absent at cutoff are auto-marked by a daily Edge Function cron. Managers see a real-time team attendance board filtered by date. HR Admins run full attendance reports by employee and date range with CSV export.
 Origin: Phase 4 — Attendance & Time Tracking
+
+## Payslip Email Notification Bridge
+> Updated: Phase 6 — Payslip Email Notification Bridge
+Status: Active
+Summary: Payslips emailed by the payroll system are intercepted via a SendGrid Inbound Parse webhook and delivered to employees as in-app notifications (type='payslip') with a real-time bell badge. Employees click "View payslip" in the notifications list to open a sandboxed in-app viewer that renders the original email HTML in a restricted iframe (no scripts, no network, strict CSP). A Resend transactional email alerts the employee that a new payslip is available. Unknown recipient emails route to HR Admin for manual review. Sender allowlist and SPF/DKIM strictness are configurable per company settings.
+Origin: Phase 6 — Payslip Email Notification Bridge

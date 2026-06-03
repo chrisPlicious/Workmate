@@ -11,6 +11,23 @@
 **Purpose:** Inserts absent rows for active employees with no clock-in and no approved leave for today (resolved in company timezone).
 **Schedule setup:** In Supabase dashboard → Cron → New cron job → `POST https://<project>.supabase.co/functions/v1/mark-absent` with Authorization: `Bearer <service_role_key>`. Set cron to fire after cutoff (e.g. `0 2 * * *` = 10:00 AM Asia/Manila for UTC+8 with 09:00 cutoff).
 
+### receive-payslip-email
+> Updated: Phase 6 — Payslip Email Notification Bridge
+**Path:** `supabase/functions/receive-payslip-email/index.ts`
+**Trigger:** POST — called by SendGrid Inbound Parse on inbound email receipt
+**Auth:** query-param `?secret=<PAYSLIP_WEBHOOK_SECRET>` matched against Edge Function secret
+**Purpose:** Parses inbound payslip emails, sanitizes HTML, matches employee by `to` address, writes payslip notification, sends Resend arrival email. Unknown recipients notify all hr_admin users.
+**Setup:**
+1. Set `PAYSLIP_WEBHOOK_SECRET` in Supabase dashboard → Edge Functions → receive-payslip-email → Secrets
+2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` secrets (shared with send-notification-email)
+3. In SendGrid: Settings → Inbound Parse → add MX record for your domain → set webhook URL: `https://<project-ref>.supabase.co/functions/v1/receive-payslip-email?secret=<PAYSLIP_WEBHOOK_SECRET>`
+4. In Supabase: update `company_settings.payslip_sender_allowlist` with actual payroll sender email(s)
+5. Optionally set `company_settings.email_provider_config = '{"strict_auth": true}'` to reject emails failing both SPF and DKIM
+
+### send-notification-email
+**Path:** `supabase/functions/send-notification-email/index.ts`
+**Note:** Skips `type='payslip'` notifications — payslip Resend email is sent directly by `receive-payslip-email` instead.
+
 ## Company Settings (singleton)
 
 Managed in Supabase dashboard or via super_admin UI (planned Phase 11).
