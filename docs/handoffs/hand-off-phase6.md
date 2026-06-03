@@ -1,6 +1,6 @@
 # Phase 6 Handoff — Payslip Email Notification Bridge
 > Location: docs/handoffs/hand-off-phase6.md
-> Status: AWAITING HUMAN VALIDATION
+> Status: ✅ PASS
 
 Phase 6 delivers the full payslip email notification pipeline. When the payroll system emails a payslip to an employee, a SendGrid Inbound Parse webhook fires the `receive-payslip-email` Edge Function, which sanitizes the HTML, matches the employee by `to` address, writes a `payslip` notification, and sends a Resend arrival email. Employees see the bell badge increment in real time, find the notification in `/notifications` with a distinct envelope+money icon and "View payslip" CTA, and can open the payslip in a sandboxed iframe viewer at `/payslip/:notificationId`. Unknown recipient addresses route to HR Admin for manual review. No schema changes — reuses `notifications.metadata` (Phase 5) and `company_settings` fields (Phase 1).
 
