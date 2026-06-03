@@ -8,10 +8,10 @@
 
 ```
 Project:        MyHR
-Current Phase:  5
+Current Phase:  6
 Phase Status:   🔄 In Progress
-Next Phase:     6 — Payslip Email Notification Bridge
-Last Updated:   2026-06-02
+Next Phase:     7 — Onboarding Tracking
+Last Updated:   2026-06-03
 ```
 
 ---
@@ -24,8 +24,8 @@ Last Updated:   2026-06-02
 | Phase 2 | ✅ Pass | 2026-06-02 | Employee Directory |
 | Phase 3 | ✅ Pass | 2026-06-02 | Leave Management |
 | Phase 4 | ✅ Pass | 2026-06-02 | Attendance & Time Tracking |
-| Phase 5 | 🔄 In Progress | — | Approvals & Notifications — awaiting human validation |
-| Phase 6 | ⏳ Locked | — | Payslip Email Notification Bridge |
+| Phase 5 | ✅ Pass | 2026-06-03 | Approvals & Notifications — M5-10 deferred (cron not yet scheduled) |
+| Phase 6 | 🔄 In Progress | — | Payslip Email Notification Bridge |
 | Phase 7 | ⏳ Locked | — | Onboarding Tracking |
 | Phase 8 | ⏳ Locked | — | Dashboards & Reports |
 | Phase 9 | ⏳ Locked | — | AI Knowledge Assistant (Read-Only) |

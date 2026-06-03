@@ -34,7 +34,7 @@ Reason:         Full chain — schema changes present + New Feature category (de
 | 5 | impact-analyzer | 2 phases updated | Phase 6 (notifications schema confirmed + DB webhook note); Phase 8 (announcements available for dashboard) |
 | 6 | docs-sync | 6 docs updated | BUSINESS_RULES, API, FEATURES, OPERATIONS, CHANGELOG, plan.md (Phase 6 + Phase 8 notes) |
 | 7 | doc-writer | This document | — |
-| 8 | unlock-checker | Pending | Human types: Pass Phase5 |
+| 8 | unlock-checker | PASS | M5-10 deferred — birthday-reminders cron not yet scheduled (infrastructure constraint, not code failure); all other conditions met |
 | — | meta-agent | Not invoked | No uncovered situations |
 
 ---
@@ -169,12 +169,12 @@ High-impact flags: None
 
 ## Phase Status
 
-unlock-checker result: Pending until human types: Pass Phase5
+unlock-checker result: ✅ PASS
 
-Blockers: None — all code complete. Three manual post-deploy steps required before M5-9 and M5-10 can be validated:
-1. Configure Database Webhook in Supabase dashboard (notifications INSERT → send-notification-email)
-2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` Edge Function secrets
-3. Configure birthday-reminders cron (`0 1 * * *`)
+Carry-forward:
+- M5-10 deferred: birthday-reminders cron (`0 1 * * *`) not yet scheduled in Supabase dashboard. Validate once cron is configured and a user's birthday/hire_date matches today.
+- Resend free plan: `send-notification-email` can only deliver to verified account email (`csmatuguina@n-pax.com`). Sending to managers requires domain verification (`n-pax.com`) in Resend dashboard or a paid plan. Phase 6 inherits this constraint.
+- send-notification-email redeployed as v4/v5/v6 — `verify_jwt: false` (required for DB Webhook), `from` fallback set to `onboarding@resend.dev`.
 
 ---
 
