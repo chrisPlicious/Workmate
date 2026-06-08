@@ -29,8 +29,11 @@ function chunkText(text: string): string[] {
 
     const chunk = clean.slice(start, end).trim()
     if (chunk.length > 50) chunks.push(chunk)
+    // Stop once the window reaches the end. Without this, end caps at
+    // clean.length while start lands at length-OVERLAP every pass — an
+    // infinite loop that fills the heap and OOMs the worker (546).
+    if (end >= clean.length) break
     start = end - CHUNK_OVERLAP
-    if (start >= clean.length) break
   }
 
   return chunks
@@ -125,12 +128,13 @@ Deno.serve(async (req) => {
       headers: { 'Authorization': `Bearer ${SERVICE_KEY}`, 'apikey': SERVICE_KEY },
     })
 
-    // Embed and insert in batches
-    const BATCH = 10
+    // Embed and insert one chunk at a time to keep peak heap low.
+    // The 256MB worker limit is tight; batching held embeddings + insert
+    // payloads in memory together and tipped the worker over (OOM 546).
     let inserted = 0
 
-    for (let i = 0; i < chunks.length; i += BATCH) {
-      const batch = chunks.slice(i, i + BATCH)
+    for (let i = 0; i < chunks.length; i++) {
+      const content = chunks[i]
 
       const embRes = await fetch('https://api.voyageai.com/v1/embeddings', {
         method: 'POST',
@@ -138,21 +142,14 @@ Deno.serve(async (req) => {
           'Authorization': `Bearer ${VOYAGE_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ model: 'voyage-large-2', input: batch }),
+        body: JSON.stringify({ model: 'voyage-large-2', input: [content] }),
       })
       if (!embRes.ok) {
-        const err = await embRes.text()
-        throw new Error(`Voyage AI error: ${err}`)
+        throw new Error(`Voyage AI error: ${await embRes.text()}`)
       }
       const embData = await embRes.json()
-      const embeddings = (embData.data as Array<{ embedding: number[] }>).map((d) => d.embedding)
-
-      const rows = batch.map((content, j) => ({
-        document_id,
-        content,
-        chunk_index: i + j,
-        embedding: embeddings[j],
-      }))
+      // Format as a pgvector literal string and drop the parsed array immediately.
+      const embeddingLiteral = `[${(embData.data[0].embedding as number[]).join(',')}]`
 
       const insRes = await fetch(`${SUPA_URL}/rest/v1/knowledge_chunks`, {
         method: 'POST',
@@ -162,13 +159,17 @@ Deno.serve(async (req) => {
           'Content-Type': 'application/json',
           'Prefer': 'return=minimal',
         },
-        body: JSON.stringify(rows),
+        body: JSON.stringify({
+          document_id,
+          content,
+          chunk_index: i,
+          embedding: embeddingLiteral,
+        }),
       })
       if (!insRes.ok) {
-        const err = await insRes.text()
-        throw new Error(`Insert error: ${err}`)
+        throw new Error(`Insert error: ${await insRes.text()}`)
       }
-      inserted += batch.length
+      inserted++
     }
 
     return new Response(

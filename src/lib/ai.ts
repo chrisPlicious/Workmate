@@ -33,7 +33,7 @@ export async function getLatestConversation(): Promise<AiConversation | null> {
 }
 
 export async function embedDocument(documentId: string): Promise<EmbedDocumentResponse> {
-  const { data, error } = await supabase.functions.invoke('embed-document', {
+  const { data, error } = await supabase.functions.invoke('embed-doc', {
     body: { document_id: documentId },
   })
   if (error) throw new Error(error.message)
