@@ -1,15 +1,13 @@
 // embed-document — chunks a knowledge document and stores vector embeddings
 // Auth: hr_admin / super_admin only
-// Requires: OPENAI_API_KEY Edge Function secret (text-embedding-3-small, 1536 dims)
-
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+// Uses raw fetch (no supabase-js SDK) to stay within edge function memory limits
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const CHUNK_SIZE = 1500    // ~375 tokens
+const CHUNK_SIZE = 1500
 const CHUNK_OVERLAP = 200
 
 function chunkText(text: string): string[] {
@@ -38,7 +36,7 @@ function chunkText(text: string): string[] {
 }
 
 function extractPdfText(buffer: ArrayBuffer): string {
-  // Decode as latin1 (byte-preserving) — cap at 400KB to stay within CPU limits
+  // Cap at 400KB to stay within CPU limits
   const raw = new TextDecoder('latin1').decode(
     buffer.byteLength > 400000 ? buffer.slice(0, 400000) : buffer
   )
@@ -46,24 +44,20 @@ function extractPdfText(buffer: ArrayBuffer): string {
   const parts: string[] = []
   let pos = 0
 
-  // Iterative BT/ET scan with indexOf — no backtracking, O(n)
+  // Iterative BT/ET scan with indexOf — O(n), no backtracking
   while (pos < raw.length && parts.length < 2000) {
     const btIdx = raw.indexOf('BT', pos)
     if (btIdx === -1) break
 
-    // Require whitespace before BT to avoid false positives in binary blobs
     const prev = btIdx > 0 ? raw.charCodeAt(btIdx - 1) : 10
     if (prev > 0x20) { pos = btIdx + 1; continue }
 
     const etIdx = raw.indexOf('ET', btIdx + 2)
     if (etIdx === -1) break
 
-    // Skip huge blocks — binary streams (images/fonts), not text
     if (etIdx - btIdx > 4000) { pos = btIdx + 2; continue }
 
     const block = raw.slice(btIdx + 2, etIdx)
-
-    // Extract parenthesised strings followed by Tj or '
     let i = 0
     while (i < block.length) {
       if (block[i] !== '(') { i++; continue }
@@ -90,43 +84,20 @@ function extractPdfText(buffer: ArrayBuffer): string {
     return parts.join(' ').replace(/ {2,}/g, ' ').trim()
   }
 
-  // Fallback: printable ASCII scrape
   return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
     .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
     .replace(/ {4,}/g, ' ')
     .trim()
 }
 
-async function extractText(buffer: ArrayBuffer, mimeType: string): Promise<string> {
+function extractText(buffer: ArrayBuffer, mimeType: string): string {
   if (!mimeType || mimeType === 'text/plain') {
     return new TextDecoder().decode(buffer)
   }
-
   if (mimeType === 'application/pdf') {
     return extractPdfText(buffer)
   }
-
-  // Word docs and other types: best-effort UTF-8 decode
   return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
-}
-
-async function embedBatch(texts: string[], apiKey: string): Promise<number[][]> {
-  const res = await fetch('https://api.voyageai.com/v1/embeddings', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ model: 'voyage-large-2', input: texts }),
-  })
-
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`Voyage AI embeddings API error: ${err}`)
-  }
-
-  const data = await res.json()
-  return (data.data as Array<{ embedding: number[] }>).map((d) => d.embedding)
 }
 
 Deno.serve(async (req) => {
@@ -135,126 +106,170 @@ Deno.serve(async (req) => {
   }
 
   try {
-  const supabaseAdmin = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    { auth: { persistSession: false } },
-  )
+    const SUPA_URL = Deno.env.get('SUPABASE_URL') ?? ''
+    const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    const VOYAGE_KEY = Deno.env.get('VOYAGE_API_KEY')
 
-  // Auth
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    if (!VOYAGE_KEY) {
+      return new Response(JSON.stringify({ error: 'VOYAGE_API_KEY not configured' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Auth
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const token = authHeader.replace('Bearer ', '')
+
+    const userRes = await fetch(`${SUPA_URL}/auth/v1/user`, {
+      headers: { 'Authorization': `Bearer ${token}`, 'apikey': SERVICE_KEY },
     })
-  }
+    if (!userRes.ok) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const { id: userId } = await userRes.json()
 
-  const token = authHeader.replace('Bearer ', '')
-  const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token)
-  if (authErr || !user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    // Role check
+    const profileRes = await fetch(
+      `${SUPA_URL}/rest/v1/users?select=role&id=eq.${userId}&limit=1`,
+      { headers: { 'Authorization': `Bearer ${SERVICE_KEY}`, 'apikey': SERVICE_KEY } },
+    )
+    const profiles = await profileRes.json()
+    if (!profiles[0] || !['hr_admin', 'super_admin'].includes(profiles[0].role)) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const { document_id } = await req.json()
+    if (!document_id) {
+      return new Response(JSON.stringify({ error: 'document_id required' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Fetch document metadata
+    const docRes = await fetch(
+      `${SUPA_URL}/rest/v1/knowledge_documents?select=*&id=eq.${document_id}&limit=1`,
+      { headers: { 'Authorization': `Bearer ${SERVICE_KEY}`, 'apikey': SERVICE_KEY } },
+    )
+    const docs = await docRes.json()
+    const doc = docs[0]
+    if (!doc) {
+      return new Response(JSON.stringify({ error: 'Document not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Get signed URL
+    const signRes = await fetch(
+      `${SUPA_URL}/storage/v1/object/sign/knowledge-documents/${doc.file_path}`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${SERVICE_KEY}`,
+          'apikey': SERVICE_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ expiresIn: 300 }),
+      },
+    )
+    if (!signRes.ok) {
+      return new Response(JSON.stringify({ error: 'Failed to get download URL' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const { signedURL } = await signRes.json()
+    const downloadUrl = signedURL.startsWith('http') ? signedURL : `${SUPA_URL}${signedURL}`
+
+    // Download file
+    const fileRes = await fetch(downloadUrl)
+    if (!fileRes.ok) {
+      return new Response(JSON.stringify({ error: 'Failed to download file' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const buffer = await fileRes.arrayBuffer()
+    const rawText = extractText(buffer, doc.mime_type ?? 'text/plain')
+
+    if (!rawText.trim()) {
+      return new Response(JSON.stringify({ error: 'No text extracted from document' }), {
+        status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const chunks = chunkText(rawText)
+    if (chunks.length === 0) {
+      return new Response(JSON.stringify({ error: 'Document too short to embed' }), {
+        status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Delete existing chunks
+    await fetch(`${SUPA_URL}/rest/v1/knowledge_chunks?document_id=eq.${document_id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${SERVICE_KEY}`, 'apikey': SERVICE_KEY },
     })
-  }
 
-  const { data: profile } = await supabaseAdmin.from('users').select('role').eq('id', user.id).single()
-  if (!profile || !['hr_admin', 'super_admin'].includes(profile.role)) {
-    return new Response(JSON.stringify({ error: 'Forbidden' }), {
-      status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
+    // Embed and insert in batches
+    const BATCH = 10
+    let inserted = 0
 
-  const openaiKey = Deno.env.get('VOYAGE_API_KEY')
-  if (!openaiKey) {
-    return new Response(JSON.stringify({ error: 'VOYAGE_API_KEY not configured' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
+    for (let i = 0; i < chunks.length; i += BATCH) {
+      const batch = chunks.slice(i, i + BATCH)
 
-  const body = await req.json()
-  const { document_id } = body
-  if (!document_id) {
-    return new Response(JSON.stringify({ error: 'document_id required' }), {
-      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
+      const embRes = await fetch('https://api.voyageai.com/v1/embeddings', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${VOYAGE_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ model: 'voyage-large-2', input: batch }),
+      })
+      if (!embRes.ok) {
+        const err = await embRes.text()
+        throw new Error(`Voyage AI error: ${err}`)
+      }
+      const embData = await embRes.json()
+      const embeddings = (embData.data as Array<{ embedding: number[] }>).map((d) => d.embedding)
 
-  // Fetch document metadata
-  const { data: doc, error: docErr } = await supabaseAdmin
-    .from('knowledge_documents')
-    .select('*')
-    .eq('id', document_id)
-    .single()
+      const rows = batch.map((content, j) => ({
+        document_id,
+        content,
+        chunk_index: i + j,
+        embedding: embeddings[j],
+      }))
 
-  if (docErr || !doc) {
-    return new Response(JSON.stringify({ error: 'Document not found' }), {
-      status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
+      const insRes = await fetch(`${SUPA_URL}/rest/v1/knowledge_chunks`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${SERVICE_KEY}`,
+          'apikey': SERVICE_KEY,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify(rows),
+      })
+      if (!insRes.ok) {
+        const err = await insRes.text()
+        throw new Error(`Insert error: ${err}`)
+      }
+      inserted += batch.length
+    }
 
-  // Download file via signed URL
-  const { data: signedData, error: signErr } = await supabaseAdmin.storage
-    .from('knowledge-documents')
-    .createSignedUrl(doc.file_path, 300)
-
-  if (signErr || !signedData) {
-    return new Response(JSON.stringify({ error: 'Failed to get download URL' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  const fileRes = await fetch(signedData.signedUrl)
-  if (!fileRes.ok) {
-    return new Response(JSON.stringify({ error: 'Failed to download file' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  const buffer = await fileRes.arrayBuffer()
-  const rawText = await extractText(buffer, doc.mime_type ?? 'text/plain')
-
-  if (!rawText.trim()) {
-    return new Response(JSON.stringify({ error: 'No text extracted from document' }), {
-      status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  const chunks = chunkText(rawText)
-  if (chunks.length === 0) {
-    return new Response(JSON.stringify({ error: 'Document too short to embed' }), {
-      status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  // Delete existing chunks for this document before re-embedding
-  await supabaseAdmin.from('knowledge_chunks').delete().eq('document_id', document_id)
-
-  // Embed in batches of 20
-  const BATCH = 20
-  let inserted = 0
-
-  for (let i = 0; i < chunks.length; i += BATCH) {
-    const batch = chunks.slice(i, i + BATCH)
-    const embeddings = await embedBatch(batch, openaiKey)
-
-    const rows = batch.map((content, j) => ({
-      document_id,
-      content,
-      chunk_index: i + j,
-      embedding: embeddings[j],
-    }))
-
-    const { error: insertErr } = await supabaseAdmin.from('knowledge_chunks').insert(rows)
-    if (insertErr) throw new Error(insertErr.message)
-    inserted += batch.length
-  }
-
-  return new Response(
-    JSON.stringify({ document_id, chunks_created: inserted }),
-    { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-  )
+    return new Response(
+      JSON.stringify({ document_id, chunks_created: inserted }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    )
   } catch (err) {
-    console.error('embed-document unhandled error:', err)
+    console.error('embed-document error:', err)
     return new Response(
       JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
