@@ -37,22 +37,49 @@ function chunkText(text: string): string[] {
   return chunks
 }
 
+function extractPdfText(buffer: ArrayBuffer): string {
+  const raw = new TextDecoder('latin1').decode(buffer)
+
+  // Pull text from BT...ET blocks (standard PDF text objects)
+  const parts: string[] = []
+  const btEt = /BT([\s\S]*?)ET/g
+  let m: RegExpExecArray | null
+  while ((m = btEt.exec(raw)) !== null) {
+    const block = m[1]
+    // Match (string) Tj  |  [(string)] TJ  |  (string) '
+    const strPat = /\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*(?:Tj|'|")|\[((?:[^[\]]*|\[.*?\])*)\]\s*TJ/g
+    let s: RegExpExecArray | null
+    while ((s = strPat.exec(block)) !== null) {
+      if (s[1] !== undefined) {
+        parts.push(s[1].replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\(.)/g, '$1'))
+      } else if (s[2] !== undefined) {
+        const inner = /\(([^)\\]*(?:\\.[^)\\]*)*)\)/g
+        let t: RegExpExecArray | null
+        while ((t = inner.exec(s[2])) !== null) {
+          parts.push(t[1].replace(/\\(.)/g, '$1'))
+        }
+      }
+    }
+  }
+
+  if (parts.length > 0) {
+    return parts.join(' ').replace(/ {2,}/g, ' ').trim()
+  }
+
+  // Fallback: printable ASCII scrape (catches some PDFs the regex misses)
+  return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
+    .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
+    .replace(/ {4,}/g, ' ')
+    .trim()
+}
+
 async function extractText(buffer: ArrayBuffer, mimeType: string): Promise<string> {
   if (!mimeType || mimeType === 'text/plain') {
     return new TextDecoder().decode(buffer)
   }
 
   if (mimeType === 'application/pdf') {
-    try {
-      const { extractText } = await import('https://esm.sh/unpdf@0.11.0')
-      const { text } = await extractText(new Uint8Array(buffer), { mergePages: true })
-      return text
-    } catch {
-      // Fallback: best-effort ASCII extraction from PDF binary
-      return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
-        .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
-        .replace(/ {4,}/g, ' ')
-    }
+    return extractPdfText(buffer)
   }
 
   // Word docs and other types: best-effort UTF-8 decode
@@ -83,6 +110,7 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  try {
   const supabaseAdmin = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
@@ -201,4 +229,11 @@ Deno.serve(async (req) => {
     JSON.stringify({ document_id, chunks_created: inserted }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
   )
+  } catch (err) {
+    console.error('embed-document unhandled error:', err)
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    )
+  }
 })
