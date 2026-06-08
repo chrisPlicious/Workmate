@@ -181,19 +181,22 @@ Deno.serve(async (req) => {
       },
     )
     if (!signRes.ok) {
-      return new Response(JSON.stringify({ error: 'Failed to get download URL' }), {
-        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      const signErr = await signRes.text()
+      throw new Error(`Failed to get download URL: ${signRes.status} ${signErr}`)
     }
-    const { signedURL } = await signRes.json()
-    const downloadUrl = signedURL.startsWith('http') ? signedURL : `${SUPA_URL}${signedURL}`
+    const signJson = await signRes.json()
+    const signedURL = signJson.signedURL ?? signJson.signedUrl ?? signJson.signed_url ?? ''
+    if (!signedURL) throw new Error(`No signedURL in response: ${JSON.stringify(signJson)}`)
+    // signedURL is relative to /storage/v1, e.g. /object/sign/bucket/path?token=xxx
+    const downloadUrl = signedURL.startsWith('http')
+      ? signedURL
+      : `${SUPA_URL}/storage/v1${signedURL.startsWith('/') ? signedURL : '/' + signedURL}`
 
     // Download file
     const fileRes = await fetch(downloadUrl)
     if (!fileRes.ok) {
-      return new Response(JSON.stringify({ error: 'Failed to download file' }), {
-        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      const dlErr = await fileRes.text()
+      throw new Error(`Failed to download file: ${fileRes.status} ${dlErr.slice(0, 200)}`)
     }
 
     const buffer = await fileRes.arrayBuffer()
