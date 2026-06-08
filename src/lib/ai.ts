@@ -14,13 +14,12 @@ export async function sendChatMessage(
 }
 
 export async function loadConversation(conversationId: string): Promise<AiConversation | null> {
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('ai_conversations')
     .select('*')
     .eq('id', conversationId)
-    .single()
-  if (error) return null
-  return data as AiConversation
+    .maybeSingle()
+  return data ? (data as AiConversation) : null
 }
 
 export async function getLatestConversation(): Promise<AiConversation | null> {
@@ -29,7 +28,7 @@ export async function getLatestConversation(): Promise<AiConversation | null> {
     .select('*')
     .order('updated_at', { ascending: false })
     .limit(1)
-    .single()
+    .maybeSingle()
   return data ? (data as AiConversation) : null
 }
 
