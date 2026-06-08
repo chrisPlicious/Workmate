@@ -1,0 +1,15 @@
+services:
+  myhr-app:
+    build:
+      context: ..
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        VITE_APP_URL: https://ai.n-pax.com/myhr
+    image: myhr-app:latest
+    container_name: myhr-app
+    restart: unless-stopped
+    networks: [ proxy_net ]   # external proxy network — confirm real name during VM discovery
+networks:
+  proxy_net:
+    external: true
