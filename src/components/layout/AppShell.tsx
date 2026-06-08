@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import BottomNav from './BottomNav'
+import ChatWidget from '@/components/ai/ChatWidget'
 import { NotificationsProvider } from '@/contexts/NotificationsContext'
 
 export default function AppShell() {
@@ -26,6 +27,9 @@ export default function AppShell() {
           <BottomNav />
         </div>
       </div>
+
+      {/* Floating AI chat widget — hidden on /ai/chat */}
+      <ChatWidget />
     </div>
     </NotificationsProvider>
   )

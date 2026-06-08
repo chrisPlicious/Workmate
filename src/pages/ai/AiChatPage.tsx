@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { sendChatMessage, getLatestConversation, confirmAction } from '@/lib/ai'
+import { sendChatMessage, getLatestConversation, loadConversation, confirmAction } from '@/lib/ai'
 import type { AiMessage, AiSourceRef, ProposedAction } from '@/types'
 
 const LABEL_COLORS: Record<string, string> = {
@@ -23,8 +24,11 @@ interface MessageWithSources extends AiMessage {
 }
 
 export default function AiChatPage() {
+  const location = useLocation()
+  const widgetConversationId = (location.state as { conversationId?: string } | null)?.conversationId
+
   const [messages, setMessages] = useState<MessageWithSources[]>([])
-  const [conversationId, setConversationId] = useState<string | undefined>()
+  const [conversationId, setConversationId] = useState<string | undefined>(widgetConversationId)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -46,6 +50,15 @@ export default function AiChatPage() {
   async function loadHistory() {
     setLoadingHistory(true)
     try {
+      // If maximized from widget, load that specific conversation
+      if (widgetConversationId) {
+        const conv = await loadConversation(widgetConversationId)
+        if (conv && conv.messages.length > 0) {
+          setConversationId(conv.id)
+          setMessages(conv.messages as MessageWithSources[])
+          return
+        }
+      }
       const conv = await getLatestConversation()
       if (conv && conv.messages.length > 0) {
         setConversationId(conv.id)
