@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import {
   listKnowledgeDocuments,
   uploadKnowledgeDocument,
@@ -42,6 +42,8 @@ export default function KnowledgeBasePage() {
   const [chunkCounts, setChunkCounts] = useState<Record<string, number>>({})
   const [embedding, setEmbedding] = useState<string | null>(null)
   const [embedError, setEmbedError] = useState<Record<string, string>>({})
+  const [dragOver, setDragOver] = useState(false)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -77,9 +79,21 @@ export default function KnowledgeBasePage() {
     }
   }
 
+  const handleFileDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) setSelectedFile(file)
+  }, [])
+
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null
+    setSelectedFile(file)
+  }, [])
+
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault()
-    const file = fileRef.current?.files?.[0]
+    const file = selectedFile
     if (!file || !uploadTitle.trim()) return
     setUploading(true)
     try {
@@ -87,6 +101,7 @@ export default function KnowledgeBasePage() {
       setShowUpload(false)
       setUploadTitle('')
       setUploadLabel('policy')
+      setSelectedFile(null)
       if (fileRef.current) fileRef.current.value = ''
       await load()
     } finally {
@@ -150,7 +165,7 @@ export default function KnowledgeBasePage() {
               placeholder="e.g. Employee Handbook 2026"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 items-start">
             <div className="space-y-2">
               <label htmlFor="doc-label" className="block text-sm font-medium text-on-surface">
                 Category
@@ -166,18 +181,40 @@ export default function KnowledgeBasePage() {
                 ))}
               </select>
             </div>
-            <div className="space-y-2">
-              <label htmlFor="doc-file" className="block text-sm font-medium text-on-surface">
+            <div className="space-y-2 col-span-2">
+              <label className="block text-sm font-medium text-on-surface">
                 File <span className="text-red-500">*</span>
               </label>
-              <input
-                id="doc-file"
-                ref={fileRef}
-                type="file"
-                required
-                accept=".pdf,.doc,.docx,.txt"
-                className="w-full text-sm text-on-surface-variant file:mr-2 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1 file:text-xs file:font-medium file:text-primary hover:file:bg-primary/20"
-              />
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleFileDrop}
+                onClick={() => fileRef.current?.click()}
+                className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${
+                  dragOver
+                    ? 'border-primary bg-primary/5'
+                    : 'border-outline-variant hover:border-primary hover:bg-surface-low'
+                }`}
+              >
+                <span className="material-symbols-outlined text-3xl text-on-surface-variant">upload_file</span>
+                {selectedFile ? (
+                  <p className="text-sm font-medium text-primary">{selectedFile.name}</p>
+                ) : (
+                  <>
+                    <p className="text-sm text-on-surface-variant">
+                      Drag & drop a file here, or <span className="font-medium text-primary">choose file</span>
+                    </p>
+                    <p className="text-xs text-on-surface-variant">PDF, Word, or TXT · max 50 MB</p>
+                  </>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+              </div>
             </div>
           </div>
           <div className="flex gap-2 pt-1">
