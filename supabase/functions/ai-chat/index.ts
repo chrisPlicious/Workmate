@@ -670,30 +670,37 @@ ${payslipText}`
     messages,
   })
 
-  // Extract text and tool_use blocks
+  // Extract text and ALL tool_use blocks
   const textBlock = response.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
-  const toolUseBlock = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
+  const toolUseBlocks = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
+  const firstTransactionalTool = toolUseBlocks.find((b) => !READ_ONLY_TOOLS.has(b.name))
+  const readOnlyBlocks = toolUseBlocks.filter((b) => READ_ONLY_TOOLS.has(b.name))
 
-  let reply = textBlock?.text ?? (toolUseBlock
+  let reply = textBlock?.text ?? (toolUseBlocks.length > 0
     ? `I've prepared the following action for your confirmation:`
     : 'I encountered an unexpected response format.')
 
   let proposedAction: ProposedAction | undefined
 
-  if (toolUseBlock && READ_ONLY_TOOLS.has(toolUseBlock.name)) {
-    // Read-only tool: execute immediately and call Claude again with the result
-    const toolResult = await executeReadOnlyTool(
-      toolUseBlock.name,
-      toolUseBlock.input as Record<string, unknown>,
-      profile.id,
-      profile.role,
-      supabaseAdmin,
+  if (readOnlyBlocks.length > 0 && !firstTransactionalTool) {
+    // All tool calls are read-only — execute all in parallel, provide all results
+    const toolResults = await Promise.all(
+      readOnlyBlocks.map(async (block) => {
+        const result = await executeReadOnlyTool(
+          block.name,
+          block.input as Record<string, unknown>,
+          profile.id,
+          profile.role,
+          supabaseAdmin,
+        )
+        return { type: 'tool_result' as const, tool_use_id: block.id, content: result }
+      })
     )
 
     const messagesWithResult: Anthropic.MessageParam[] = [
       ...messages,
       { role: 'assistant', content: response.content },
-      { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseBlock.id, content: toolResult }] },
+      { role: 'user', content: toolResults },
     ]
 
     const response2 = await anthropic.messages.create({
@@ -705,15 +712,15 @@ ${payslipText}`
     })
 
     const textBlock2 = response2.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
-    reply = textBlock2?.text ?? toolResult
-  } else if (toolUseBlock) {
+    reply = textBlock2?.text ?? toolResults.map((r) => r.content).join('\n\n')
+  } else if (firstTransactionalTool) {
     // Transactional tool: require user confirmation
     const idempotencyKey = crypto.randomUUID()
     proposedAction = {
-      action_type: toolUseBlock.name,
-      args: toolUseBlock.input as Record<string, unknown>,
+      action_type: firstTransactionalTool.name,
+      args: firstTransactionalTool.input as Record<string, unknown>,
       idempotency_key: idempotencyKey,
-      summary: buildActionSummary(toolUseBlock.name, toolUseBlock.input as Record<string, unknown>),
+      summary: buildActionSummary(firstTransactionalTool.name, firstTransactionalTool.input as Record<string, unknown>),
     }
   }
 
