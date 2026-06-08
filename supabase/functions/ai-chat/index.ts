@@ -6,9 +6,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.32.1'
 
 interface LeaveBalance {
-  remaining_days: number
-  used_days: number
-  total_days: number
+  entitled_hours: number
+  used_hours: number
+  pending_hours: number
   leave_types: { name: string } | null
 }
 
@@ -78,6 +78,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
+
+  try {
 
   const supabaseAdmin = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
@@ -189,7 +191,7 @@ Deno.serve(async (req) => {
   ] = await Promise.all([
     supabaseAdmin
       .from('leave_balances')
-      .select('remaining_days, used_days, total_days, leave_types(name)')
+      .select('entitled_hours, used_hours, pending_hours, leave_types(name)')
       .eq('user_id', profile.id)
       .eq('year', new Date().getFullYear()),
     supabaseAdmin
@@ -232,7 +234,10 @@ Deno.serve(async (req) => {
 
   // Build HR context string
   const leaveText = ((leaveBalances ?? []) as LeaveBalance[])
-    .map((b) => `${b.leave_types?.name}: ${b.remaining_days} days remaining (${b.used_days}/${b.total_days} used)`)
+    .map((b) => {
+      const remaining = b.entitled_hours - b.used_hours - b.pending_hours
+      return `${b.leave_types?.name}: ${remaining}h remaining (${b.used_hours}h used, ${b.pending_hours}h pending of ${b.entitled_hours}h entitled)`
+    })
     .join('\n') || 'No leave balance data.'
 
   const attendText = ((recentAttendance ?? []) as AttendanceLog[])
@@ -347,4 +352,12 @@ ${payslipText}`
     }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
   )
+
+  } catch (err) {
+    console.error('ai-chat error:', err)
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : 'Internal server error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    )
+  }
 })
