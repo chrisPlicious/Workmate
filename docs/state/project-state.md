@@ -41,7 +41,7 @@ Last Updated:   2026-06-08
 | Phase | Decision | Why | Affects |
 |---|---|---|---|
 | Phase 8 | Edge Function auth pattern: verify JWT via admin.auth.getUser() + users.role check | Secure aggregation without exposing service key to client; same pattern required for Phase 9 AI functions | /ai/chat, /ai/confirm-action Edge Functions |
-| Phase 10 | claude-sonnet-4-6 used for ai-chat tool-calling (upgraded from haiku) | Haiku re-evaluation per plan note: sonnet selected for tool-calling accuracy on multi-turn transactional flows | Phase 11 cost monitoring; AI eval baseline |
+| Phase 10 | claude-haiku-4-5-20251001 retained for ai-chat tool-calling | Free-tier $5 credit budget — sonnet cost too high for sustained use; haiku handles tool-calling adequately for this scale | Phase 11 cost monitoring; upgrade to sonnet only if tool accuracy issues surface in manual testing |
 | Phase 10 | Idempotency via audit_logs.before JSONB containing idempotency_key | No separate idempotency table needed; dedup query uses .contains('before', {idempotency_key}) on audit_logs | Phase 11 regression test must verify single audit_log row on double-confirm |
 | Phase 10 | ai-confirm-action uses dual clients: supabaseAdmin for auth+dedup+audit, supabaseUser for RPC execution | RPC functions (submit_leave_request, clock_in, etc.) depend on auth.uid() context; user-scoped client preserves this while admin client handles cross-cutting concerns | Any future Edge Functions that call user-scoped RPCs must follow same pattern |
 | Phase 9 | claude-haiku-4-5-20251001 selected for ai-chat (with system prompt caching) | Cost-efficient for read-only Q&A at scale; re-evaluate for Phase 10 tool-calling complexity | Phase 10 ai-chat extension |

@@ -11,7 +11,7 @@
 - 10 new tests for confirmation flow (show card, confirm success, cancel, error keeps card, double-send cancels pending, input disabled while confirming, 4 confirmAction unit tests)
 
 ### Changed
-- `ai-chat` model upgraded from `claude-haiku-4-5-20251001` to `claude-sonnet-4-6` for tool-calling accuracy
+- `ai-chat` model stays `claude-haiku-4-5-20251001` (free-tier budget constraint; adequate for tool-calling at this scale)
 - `ai-chat` HR context now includes leave type IDs (for submit_leave_request), user's pending leave request IDs (for cancel_leave_request), today's clock status, and team pending leave request IDs (for approve/reject)
 - `AiChatPage` quick actions updated: "I want to file a leave request" and "Clock me in for today" replace two read-only prompts
 - Input/send button disabled while confirm is in progress

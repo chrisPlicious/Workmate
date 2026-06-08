@@ -144,7 +144,7 @@ Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `o
 **`POST /functions/v1/ai-chat`**
 - Auth: JWT (all authenticated users)
 - Body: `{ message: string, conversation_id?: string }`
-- Flow: rate-limit check → fetch live HR context (leave balances + leave types + pending requests + today attendance + recent payslips + team pending leave for managers) → embed query via Voyage AI → `match_knowledge_chunks` RPC (cosine similarity, threshold 0.3, top 5) → assemble Claude prompt with 6 tool definitions → call `claude-sonnet-4-6` with system prompt caching → if tool_use block returned, mint idempotency_key and return proposed_action; else return text reply → persist user+assistant turn to `ai_conversations`
+- Flow: rate-limit check → fetch live HR context (leave balances + leave types + pending requests + today attendance + recent payslips + team pending leave for managers) → embed query via Voyage AI → `match_knowledge_chunks` RPC (cosine similarity, threshold 0.3, top 5) → assemble Claude prompt with 6 tool definitions → call `claude-haiku-4-5-20251001` with system prompt caching → if tool_use block returned, mint idempotency_key and return proposed_action; else return text reply → persist user+assistant turn to `ai_conversations`
 - Returns: `{ reply, conversation_id, sources: [{doc_title, doc_label}][], rate_limit_remaining, proposed_action? }`
 - `proposed_action` shape: `{ action_type, args, idempotency_key, summary }` — present when Claude calls a tool
 - Errors: `Unauthorized`, `429` (daily limit hit), `AI API keys not configured`
