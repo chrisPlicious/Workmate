@@ -1,5 +1,26 @@
 # Changelog
 
+## [Phase 9 — AI Knowledge Assistant (Read-Only)] — 2026-06-08
+
+### Added
+- `pgvector` extension enabled; `knowledge_chunks` table (vector(1536), HNSW index cosine ops m=16 ef=64) for document embeddings
+- `ai_conversations` table — JSONB message array per user, rolling compaction at 20 messages, daily rate limit enforced server-side
+- `match_knowledge_chunks` RPC — cosine similarity search (threshold 0.3, top 5) over active knowledge documents
+- `embed-document` Edge Function — downloads file via signed URL, extracts text (plain text + PDF via unpdf), chunks (~1500 chars, 200-char overlap, boundary-aware), calls OpenAI `text-embedding-3-small` in batches of 20, upserts `knowledge_chunks` atomically
+- `ai-chat` Edge Function — rate-limit check → injects live HR context (leave balances, 7-day attendance, 3 latest payslips; managers get pending team leave) → embeds query → RAG retrieval → `claude-haiku-4-5-20251001` with system prompt caching → persists conversation → returns reply + sources + rate_limit_remaining
+- `AiChatPage` (`/ai/chat`) — empty state with 4 quick-action chips, message bubbles (user right/primary, assistant left/blue-50), typing indicator (3-dot CSS bounce), source chips below AI replies, rate limit display in header, new conversation button, Enter-to-send
+- `src/lib/ai.ts` — `sendChatMessage()`, `loadConversation()`, `getLatestConversation()`, `embedDocument()`, `getChunkCount()`
+- `src/types/ai.ts` — `AiMessage`, `AiConversation`, `AiSourceRef`, `AiChatResponse`, `KnowledgeChunk`, `EmbedDocumentResponse`
+- Knowledge Base page (Phase 7 screen): chunk count badge (green "X chunks" / amber "Not embedded") + embed button (brain icon, spinner during embedding, per-doc error display)
+- `getDocumentChunkCount()` in `src/lib/knowledge.ts`
+- 22 tests: AiChatPage interactions, KnowledgeBasePage embed flow, ai lib unit functions
+- Sidebar "AI Assistant" nav item (`auto_awesome`) for all roles; bottom nav "Ask HR" replaces Directory; employee dashboard "Ask HR" quick-action navigates to `/ai/chat`
+
+### Changed
+- `src/types/index.ts` re-exports `./ai`
+- Router: `/ai/chat` added (lazy-loaded, all authenticated roles)
+- Bottom nav manager view: Approvals + Ask HR (was Directory)
+
 ## [Phase 8 — Dashboards & Reports] — 2026-06-03
 
 ### Added

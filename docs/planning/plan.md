@@ -326,6 +326,7 @@ Acceptance criteria:
 
 ### Phase 10 — AI Transactional Assistant
 > Updated by impact-analyzer after Phase 4 — RPC names confirmed: clock_in(p_location_lat, p_location_lng) and clock_out() in public schema. Tool definitions must use these exact signatures. getCompanySettings() available from src/lib/attendance.ts.
+> Updated by impact-analyzer after Phase 9 — ai-chat Edge Function confirmed at supabase/functions/ai-chat/index.ts using claude-haiku-4-5-20251001. Phase 10 EXTENDS this file with tool-calling — do not rebuild. AiChatPage at src/pages/ai/AiChatPage.tsx — extend the existing component. ai_conversations.messages format: {role, content, created_at}[]; rolling compaction at 20 messages already in place. Client lib: src/lib/ai.ts — add confirmAction() helper. Phase 10 must add /ai/confirm-action Edge Function (separate from ai-chat). Rate limiting already implemented. Evaluate whether claude-haiku-4-5-20251001 handles multi-tool agentic flows adequately; upgrade to claude-sonnet-4-6 if tool-calling accuracy is insufficient. Both ANTHROPIC_API_KEY and OPENAI_API_KEY secrets required (established in Phase 9).
 Goal: Extend the AI assistant to handle multi-turn conversational workflows that execute real HR actions on behalf of the user.
 Scope:
 - Extend /ai/chat Edge Function with Claude tool-calling — define tools: submit_leave_request, cancel_leave_request, clock_in, clock_out, approve_leave (manager), reject_leave (manager)

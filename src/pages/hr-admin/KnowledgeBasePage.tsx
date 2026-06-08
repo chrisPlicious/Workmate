@@ -5,7 +5,9 @@ import {
   toggleKnowledgeDocument,
   deleteKnowledgeDocument,
   getDocumentDownloadUrl,
+  getDocumentChunkCount,
 } from '@/lib/knowledge'
+import { embedDocument } from '@/lib/ai'
 import type { KnowledgeDocument, KnowledgeDocumentLabel } from '@/types'
 
 const LABEL_OPTIONS: { value: KnowledgeDocumentLabel; label: string }[] = [
@@ -37,6 +39,9 @@ export default function KnowledgeBasePage() {
   const [uploadLabel, setUploadLabel] = useState<KnowledgeDocumentLabel>('policy')
   const [uploading, setUploading] = useState(false)
   const [filter, setFilter] = useState<KnowledgeDocumentLabel | 'all'>('all')
+  const [chunkCounts, setChunkCounts] = useState<Record<string, number>>({})
+  const [embedding, setEmbedding] = useState<string | null>(null)
+  const [embedError, setEmbedError] = useState<Record<string, string>>({})
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -46,9 +51,29 @@ export default function KnowledgeBasePage() {
   async function load() {
     setLoading(true)
     try {
-      setDocs(await listKnowledgeDocuments(false))
+      const list = await listKnowledgeDocuments(false)
+      setDocs(list)
+      // Fetch chunk counts for all docs in parallel
+      const counts = await Promise.all(list.map((d) => getDocumentChunkCount(d.id)))
+      setChunkCounts(Object.fromEntries(list.map((d, i) => [d.id, counts[i]])))
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleEmbed(doc: KnowledgeDocument) {
+    setEmbedding(doc.id)
+    setEmbedError((prev) => { const n = { ...prev }; delete n[doc.id]; return n })
+    try {
+      const result = await embedDocument(doc.id)
+      setChunkCounts((prev) => ({ ...prev, [doc.id]: result.chunks_created }))
+    } catch (err) {
+      setEmbedError((prev) => ({
+        ...prev,
+        [doc.id]: err instanceof Error ? err.message : 'Embedding failed',
+      }))
+    } finally {
+      setEmbedding(null)
     }
   }
 
@@ -221,11 +246,30 @@ export default function KnowledgeBasePage() {
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-on-surface-variant">
-                  {doc.file_name} · {formatBytes(doc.file_size)}
-                </p>
+                <div className="mt-0.5 flex items-center gap-2 text-xs text-on-surface-variant">
+                  <span>{doc.file_name} · {formatBytes(doc.file_size)}</span>
+                  {chunkCounts[doc.id] !== undefined && (
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${chunkCounts[doc.id] > 0 ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                      {chunkCounts[doc.id] > 0 ? `${chunkCounts[doc.id]} chunks` : 'Not embedded'}
+                    </span>
+                  )}
+                </div>
+                {embedError[doc.id] && (
+                  <p className="mt-0.5 text-[10px] text-red-500">{embedError[doc.id]}</p>
+                )}
               </div>
               <div className="flex shrink-0 gap-1">
+                <button
+                  onClick={() => handleEmbed(doc)}
+                  disabled={embedding === doc.id}
+                  className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-low transition-colors disabled:opacity-50"
+                  aria-label="Embed document for AI search"
+                  title={chunkCounts[doc.id] > 0 ? 'Re-embed document' : 'Embed document'}
+                >
+                  <span className={`material-symbols-outlined text-base ${embedding === doc.id ? 'animate-spin' : ''}`}>
+                    {embedding === doc.id ? 'progress_activity' : 'neurology'}
+                  </span>
+                </button>
                 <button
                   onClick={() => handleDownload(doc)}
                   className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-low transition-colors"

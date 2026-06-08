@@ -39,21 +39,34 @@ export async function getTeamLeaveCalendar(
   const { data, error } = await supabase
     .from('leave_requests')
     .select(
-      'id, user_id, start_date, end_date, days_count, leave_type:leave_types(name), user:user_id(full_name)',
+      'id, user_id, start_date, end_date, is_half_day, leave_type:leave_types(name), user:user_id(full_name)',
     )
     .eq('status', 'approved')
     .lte('start_date', endDate)
     .gte('end_date', startDate)
     .order('start_date', { ascending: true })
   if (error) throwPg(error)
-  return (data ?? []).map((r: any) => ({
+
+  type LeaveCalendarRow = {
+    id: string
+    user_id: string
+    start_date: string
+    end_date: string
+    is_half_day: boolean
+    leave_type: { name: string } | null
+    user: { full_name: string } | null
+  }
+
+  return (data as unknown as LeaveCalendarRow[]).map((r) => ({
     id: r.id,
     user_id: r.user_id,
     full_name: r.user?.full_name ?? '',
     leave_type: r.leave_type?.name ?? '',
     start_date: r.start_date,
     end_date: r.end_date,
-    days_count: r.days_count,
+    days_count: r.is_half_day
+      ? 0.5
+      : (new Date(r.end_date).getTime() - new Date(r.start_date).getTime()) / 86400000 + 1,
   }))
 }
 
@@ -86,21 +99,21 @@ export async function getLeaveReport(params: {
       .eq('department_id', params.departmentId)
       .eq('is_active', true)
     if (deptErr) throwPg(deptErr)
-    userIds = (deptUsers ?? []).map((u: any) => u.id)
+    userIds = (deptUsers as { id: string }[] ?? []).map((u) => u.id)
     if (userIds.length === 0) return []
   }
 
   let q = supabase
     .from('leave_requests')
     .select(
-      'id, start_date, end_date, days_count, status, reason, leave_type:leave_types(name), user:user_id(full_name, department:departments!department_id(name))',
+      'id, start_date, end_date, is_half_day, status, reason, leave_type:leave_types(name), user:user_id(full_name, department:departments!department_id(name))',
     )
     .gte('start_date', params.startDate)
     .lte('start_date', params.endDate)
     .order('start_date', { ascending: false })
 
   if (params.status && params.status !== 'all') {
-    q = q.eq('status', params.status as any)
+    q = q.eq('status', params.status as string)
   }
   if (userIds) {
     q = q.in('user_id', userIds)
@@ -109,14 +122,27 @@ export async function getLeaveReport(params: {
   const { data, error } = await q
   if (error) throwPg(error)
 
-  return (data ?? []).map((r: any) => ({
+  type LeaveReportRawRow = {
+    id: string
+    start_date: string
+    end_date: string
+    is_half_day: boolean
+    status: string
+    reason: string | null
+    leave_type: { name: string } | null
+    user: { full_name: string; department: { name: string } | null } | null
+  }
+
+  return (data as unknown as LeaveReportRawRow[]).map((r) => ({
     id: r.id,
     full_name: r.user?.full_name ?? '',
     department: r.user?.department?.name ?? '',
     leave_type: r.leave_type?.name ?? '',
     start_date: r.start_date,
     end_date: r.end_date,
-    days_count: r.days_count,
+    days_count: r.is_half_day
+      ? 0.5
+      : (new Date(r.end_date).getTime() - new Date(r.start_date).getTime()) / 86400000 + 1,
     status: r.status,
     reason: r.reason ?? null,
   }))

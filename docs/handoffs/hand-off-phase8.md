@@ -1,6 +1,15 @@
 # Phase 8 Handoff — Dashboards & Reports
 > Location: docs/handoffs/hand-off-phase8.md
-> Status: AWAITING HUMAN VALIDATION
+> Status: ✅ PASS
+
+## unlock-checker
+
+```
+Result:       PASS
+Checked:      2026-06-05
+Manual Tests: 8/8 validated by human
+Conditions:   All met — handoff complete, 26/26 tests pass, no blockers
+```
 
 Phase 8 delivers live HR Admin and Manager dashboards plus exportable CSV reports. HR Admins see 5 org-wide metric cards (headcount, on-leave today, pending approvals, attendance rate, onboarding completion %) powered by a new `get-dashboard-metrics` Edge Function that uses service-role for RLS-bypassing aggregation. Managers see a team dashboard with a pending leave queue, team attendance today, and a 14-day leave calendar — all scoped to direct reports via RLS. A new Leave Report page at `/hr-admin/leave-report` allows HR Admins to filter and export leave requests by department, date range, and status. The existing Attendance Report (Phase 4) is unchanged. No schema changes in this phase.
 

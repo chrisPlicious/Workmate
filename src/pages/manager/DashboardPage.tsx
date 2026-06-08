@@ -117,7 +117,7 @@ export default function ManagerDashboardPage() {
           ) : (
             <ul className="divide-y divide-outline-variant">
               {pendingLeave.slice(0, 5).map((req) => {
-                const requester = req.user as any
+                const requester = req.user
                 return (
                   <li key={req.id} className="flex items-center gap-3 px-4 py-3">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
@@ -165,7 +165,7 @@ export default function ManagerDashboardPage() {
           ) : (
             <ul className="divide-y divide-outline-variant">
               {teamAttendance.slice(0, 5).map((log) => {
-                const member = log.user as any
+                const member = log.user
                 return (
                   <li key={log.id} className="flex items-center gap-3 px-4 py-3">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">

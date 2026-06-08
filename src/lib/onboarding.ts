@@ -92,7 +92,7 @@ export async function getEmployeesOnboardingStatus(): Promise<EmployeeOnboarding
 
   const byUser = new Map<string, { full_name: string; email: string; total: number; done: number }>()
   for (const row of data ?? []) {
-    const user = row.user as { full_name: string; email: string }
+    const user = (Array.isArray(row.user) ? row.user[0] : row.user) as { full_name: string; email: string }
     if (!byUser.has(row.user_id)) {
       byUser.set(row.user_id, { full_name: user.full_name, email: user.email, total: 0, done: 0 })
     }

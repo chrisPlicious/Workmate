@@ -14,6 +14,7 @@ vi.mock('@/lib/supabase', () => ({
       upsert: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
       single: vi.fn(() => Promise.resolve({ data: null, error: null })),
     })),
     storage: {
@@ -22,6 +23,9 @@ vi.mock('@/lib/supabase', () => ({
         remove: vi.fn().mockResolvedValue({ error: null }),
         createSignedUrl: vi.fn().mockResolvedValue({ data: { signedUrl: 'https://signed.url/doc' }, error: null }),
       })),
+    },
+    functions: {
+      invoke: vi.fn().mockResolvedValue({ data: { document_id: 'doc-1', chunks_created: 3 }, error: null }),
     },
     channel: vi.fn(() => ({
       on: vi.fn().mockReturnThis(),
@@ -254,6 +258,7 @@ describe('KnowledgeBasePage', () => {
 
   it('shows loading then document list', async () => {
     vi.spyOn(knowledgeLib, 'listKnowledgeDocuments').mockResolvedValue([MOCK_DOC])
+    vi.spyOn(knowledgeLib, 'getDocumentChunkCount').mockResolvedValue(0)
     renderInRouter(<KnowledgeBasePage />)
     expect(screen.getByText('progress_activity')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('Employee Handbook 2026')).toBeInTheDocument())
@@ -280,12 +285,14 @@ describe('KnowledgeBasePage', () => {
 
   it('shows label badge on document', async () => {
     vi.spyOn(knowledgeLib, 'listKnowledgeDocuments').mockResolvedValue([MOCK_DOC])
+    vi.spyOn(knowledgeLib, 'getDocumentChunkCount').mockResolvedValue(5)
     renderInRouter(<KnowledgeBasePage />)
     await waitFor(() => expect(screen.getByText('handbook')).toBeInTheDocument())
   })
 
   it('calls toggleKnowledgeDocument on visibility button click', async () => {
     vi.spyOn(knowledgeLib, 'listKnowledgeDocuments').mockResolvedValue([MOCK_DOC])
+    vi.spyOn(knowledgeLib, 'getDocumentChunkCount').mockResolvedValue(0)
     vi.spyOn(knowledgeLib, 'toggleKnowledgeDocument').mockResolvedValue()
     renderInRouter(<KnowledgeBasePage />)
     await waitFor(() => screen.getByText('Employee Handbook 2026'))

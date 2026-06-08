@@ -129,6 +129,66 @@ All endpoints via Supabase PostgREST + RPC functions. RLS enforces access at DB 
 
 Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `on*` handlers, and `javascript:` URLs before storage.
 
+## AI Knowledge Assistant
+
+### Edge Functions
+
+**`POST /functions/v1/embed-document`**
+- Auth: JWT (hr_admin / super_admin only)
+- Body: `{ document_id: string }`
+- Flow: downloads file via signed URL → extracts text (plain text native; PDF via unpdf) → chunks (~1500 chars, 200-char overlap) → deletes existing chunks → calls OpenAI `text-embedding-3-small` (1536 dims) in batches of 20 → inserts `knowledge_chunks` rows
+- Returns: `{ document_id, chunks_created }`
+- Errors: `Forbidden` (non-admin), `Document not found`, `No text extracted`, `OPENAI_API_KEY not configured`
+- Required secret: `OPENAI_API_KEY`
+
+**`POST /functions/v1/ai-chat`**
+- Auth: JWT (all authenticated users)
+- Body: `{ message: string, conversation_id?: string }`
+- Flow: rate-limit check (counts today's user messages in `ai_conversations`) → fetch live HR context (leave balances, attendance last 7 days, payslips last 3) → embed query via OpenAI → `match_knowledge_chunks` RPC (cosine similarity, threshold 0.3, top 5) → assemble Claude prompt → call `claude-haiku-4-5-20251001` with system prompt caching → persist to `ai_conversations` → return reply + sources
+- Returns: `{ reply, conversation_id, sources: [{doc_title, doc_label}][], rate_limit_remaining }`
+- Errors: `Unauthorized`, `429` (daily limit hit), `AI API keys not configured`
+- Required secrets: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
+
+### RPC Functions
+
+**`match_knowledge_chunks(query_embedding, match_threshold?, match_count?)`**
+- Auth: service_role only (called internally by `ai-chat` Edge Function)
+- Returns rows from `knowledge_chunks` joined to `knowledge_documents` ordered by cosine similarity descending
+- Only returns chunks where `knowledge_documents.is_active = true`
+
+### REST (via PostgREST)
+
+**`GET /knowledge_chunks`** — all authenticated users (read-only; embedding values excluded from SPA queries)
+**`GET /ai_conversations`** — employee: own; hr_admin/super_admin: all
+
+### Client lib (`src/lib/ai.ts`)
+
+| Function | Description |
+|---|---|
+| `sendChatMessage(message, conversationId?)` | Call ai-chat Edge Function; returns reply + sources |
+| `getLatestConversation()` | Load most-recent conversation for current user |
+| `loadConversation(id)` | Load specific conversation by id |
+| `embedDocument(documentId)` | Call embed-document Edge Function |
+| `getChunkCount(documentId)` | Count embedded chunks for a document |
+
+### Client lib (`src/lib/knowledge.ts`) — additions
+
+| Function | Description |
+|---|---|
+| `getDocumentChunkCount(documentId)` | Count chunks in `knowledge_chunks` for a document |
+
+### AI conversation message schema
+
+```json
+{
+  "role": "user" | "assistant",
+  "content": "string",
+  "created_at": "ISO 8601 timestamp"
+}
+```
+
+Stored as a JSONB array in `ai_conversations.messages`. Rolling compaction retains last 20 messages when history exceeds that limit.
+
 ### Client route
 
 **`GET /payslip/:notificationId`** — all authenticated users

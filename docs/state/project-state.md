@@ -8,10 +8,10 @@
 
 ```
 Project:        MyHR
-Current Phase:  8
+Current Phase:  9
 Phase Status:   🔄 In Progress
-Next Phase:     9 — AI Knowledge Assistant (Read-Only)
-Last Updated:   2026-06-03
+Next Phase:     10 — AI Transactional Assistant
+Last Updated:   2026-06-05
 ```
 
 ---
@@ -27,8 +27,8 @@ Last Updated:   2026-06-03
 | Phase 5 | ✅ Pass | 2026-06-03 | Approvals & Notifications — M5-10 deferred (cron not yet scheduled) |
 | Phase 6 | ✅ Pass | 2026-06-03 | Payslip Email Notification Bridge — SendGrid config + allowlist deferred to ops |
 | Phase 7 | ✅ Pass | 2026-06-03 | Onboarding Tracking |
-| Phase 8 | 🔄 In Progress | — | Dashboards & Reports |
-| Phase 9 | ⏳ Locked | — | AI Knowledge Assistant (Read-Only) |
+| Phase 8 | ✅ Pass | 2026-06-05 | Dashboards & Reports |
+| Phase 9 | 🔄 In Progress | — | AI Knowledge Assistant (Read-Only) |
 | Phase 10 | ⏳ Locked | — | AI Transactional Assistant |
 | Phase 11 | ⏳ Locked | — | Polish, Testing & Launch |
 
@@ -41,6 +41,9 @@ Last Updated:   2026-06-03
 | Phase | Decision | Why | Affects |
 |---|---|---|---|
 | Phase 8 | Edge Function auth pattern: verify JWT via admin.auth.getUser() + users.role check | Secure aggregation without exposing service key to client; same pattern required for Phase 9 AI functions | /ai/chat, /ai/confirm-action Edge Functions |
+| Phase 9 | claude-haiku-4-5-20251001 selected for ai-chat (with system prompt caching) | Cost-efficient for read-only Q&A at scale; re-evaluate for Phase 10 tool-calling complexity | Phase 10 ai-chat extension |
+| Phase 9 | OpenAI text-embedding-3-small (1536 dims) for knowledge_chunks embeddings | Claude API has no embeddings endpoint; text-embedding-3-small is standard for Supabase pgvector RAG | embed-document Edge Function; OPENAI_API_KEY secret required |
+| Phase 9 | ai_conversations.messages: {role, content, created_at}[] JSONB; rolling compaction at 20 | Bounds token cost for long threads; compaction in Edge Function before Claude call | Phase 10 tool-calling must preserve this format |
 | Phase 8 | Dashboard metrics served via Edge Function, not direct PostgREST | Aggregates need service-role to bypass RLS for org-wide counts; client key can't see all rows | get-dashboard-metrics, future analytics functions |
 | Phase 7 | DB trigger auto-assigns all tasks to new users on INSERT + new task to all existing users | Removes manual assign step; ensures no employee misses a task | onboarding_progress, EmployeeFormPage |
 | Phase 7 | onboarding_tasks are global templates (not per-department) | Simplest model matching scope; no department filter in acceptance criteria | onboarding lib, Phase 8 completion rate |

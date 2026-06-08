@@ -11,18 +11,20 @@ interface BottomNavItem {
 function getNavItems(role: string): BottomNavItem[] {
   const base: BottomNavItem[] = [
     { label: 'Home', icon: 'home', to: '/' },
-    { label: 'Directory', icon: 'people', to: '/directory' },
-    { label: 'Leave', icon: 'event_available', to: '/employee/dashboard' },
+    { label: 'Leave', icon: 'event_available', to: '/leave' },
+    { label: 'Ask HR', icon: 'auto_awesome', to: '/ai/chat' },
     { label: 'Clock', icon: 'schedule', to: '/attendance' },
   ]
   if (roleAtLeast(role as never, 'manager')) {
     return [
-      ...base.slice(0, 3),
-      { label: 'Approvals', icon: 'check_circle', to: '/manager/dashboard' },
+      base[0],
+      { label: 'Approvals', icon: 'check_circle', to: '/leave/approvals' },
+      base[2],
+      base[3],
       { label: 'More', icon: 'more_horiz', to: '/employee/dashboard' },
     ]
   }
-  return [...base, { label: 'More', icon: 'more_horiz', to: '/employee/dashboard' }]
+  return [...base, { label: 'More', icon: 'more_horiz', to: '/notifications' }]
 }
 
 export default function BottomNav() {

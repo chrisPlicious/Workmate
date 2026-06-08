@@ -1,6 +1,14 @@
 import { supabase } from './supabase'
 import type { KnowledgeDocument, KnowledgeDocumentLabel } from '@/types'
 
+export async function getDocumentChunkCount(documentId: string): Promise<number> {
+  const { count } = await supabase
+    .from('knowledge_chunks')
+    .select('id', { count: 'exact', head: true })
+    .eq('document_id', documentId)
+  return count ?? 0
+}
+
 function throwPg(error: { message: string }): never {
   throw new Error(error.message)
 }

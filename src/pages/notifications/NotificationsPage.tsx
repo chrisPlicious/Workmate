@@ -123,7 +123,7 @@ export default function NotificationsPage() {
                 <p className="mt-0.5 text-sm text-on-surface-variant">{n.body}</p>
                 <div className="mt-1 flex items-center gap-3">
                   <p className="text-xs text-on-surface-variant">{timeAgo(n.created_at)}</p>
-                  {n.type === 'payslip' && n.metadata && (n.metadata as Record<string, unknown>).html_body && (
+                  {n.type === 'payslip' && n.metadata && Boolean((n.metadata as Record<string, unknown>).html_body) && (
                     <button
                       onClick={() => navigate(`/payslip/${n.id}`)}
                       className="text-xs font-medium text-primary hover:underline"

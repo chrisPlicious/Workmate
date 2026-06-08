@@ -84,6 +84,7 @@ export default function EmployeeDashboardPage() {
             label="Ask HR"
             sublabel="AI powered"
             description="Instant answers to policy questions."
+            onClick={() => navigate('/ai/chat')}
           />
         </div>
       </div>

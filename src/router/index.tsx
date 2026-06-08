@@ -29,6 +29,7 @@ const OnboardingPage = lazy(() => import('@/pages/onboarding/OnboardingPage'))
 const OnboardingManagementPage = lazy(() => import('@/pages/hr-admin/OnboardingManagementPage'))
 const KnowledgeBasePage = lazy(() => import('@/pages/hr-admin/KnowledgeBasePage'))
 const LeaveReportPage = lazy(() => import('@/pages/hr-admin/LeaveReportPage'))
+const AiChatPage = lazy(() => import('@/pages/ai/AiChatPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -160,6 +161,14 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
+              {
+                path: '/ai/chat',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <AiChatPage />
+                  </Suspense>
+                ),
+              },
             ],
           },
 
@@ -279,4 +288,4 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '*', element: <NotFoundPage /> },
-])
+], { basename: '/myhr' })

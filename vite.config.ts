@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 
 export default defineConfig({
+  base: '/myhr/',
   plugins: [
     react(),
     VitePWA({
@@ -16,7 +17,8 @@ export default defineConfig({
         theme_color: '#185FA5',
         background_color: '#ffffff',
         display: 'standalone',
-        start_url: '/',
+        start_url: '/myhr/',
+        scope: '/myhr/',
         icons: [
           {
             src: 'icon.svg',

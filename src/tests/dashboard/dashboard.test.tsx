@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import React from 'react'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -183,8 +182,8 @@ describe('HrAdminDashboardPage', () => {
 describe('ManagerDashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(leaveLib.getPendingApprovalsForReviewer).mockResolvedValue(MOCK_PENDING_LEAVE as any)
-    vi.mocked(attendanceLib.getTeamAttendance).mockResolvedValue(MOCK_ATTENDANCE as any)
+    vi.mocked(leaveLib.getPendingApprovalsForReviewer).mockResolvedValue(MOCK_PENDING_LEAVE as unknown as import('@/types').LeaveRequestWithRelations[])
+    vi.mocked(attendanceLib.getTeamAttendance).mockResolvedValue(MOCK_ATTENDANCE as unknown as import('@/types').AttendanceLogWithUser[])
     vi.mocked(dashboardLib.getTeamLeaveCalendar).mockResolvedValue(MOCK_CALENDAR)
   })
 
@@ -271,13 +270,13 @@ describe('LeaveReportPage', () => {
             data: [{ id: 'd1', name: 'Finance' }, { id: 'd2', name: 'Engineering' }],
             error: null,
           })),
-        } as any
+        } as unknown as ReturnType<typeof supabase.from>
       }
       return {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
         order: vi.fn(() => Promise.resolve({ data: [], error: null })),
-      } as any
+      } as unknown as ReturnType<typeof supabase.from>
     })
     vi.mocked(dashboardLib.getLeaveReport).mockResolvedValue([])
   })
