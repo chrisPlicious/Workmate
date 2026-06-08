@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { sendChatMessage, getLatestConversation } from '@/lib/ai'
-import type { AiMessage, AiSourceRef } from '@/types'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { sendChatMessage, getLatestConversation, confirmAction } from '@/lib/ai'
+import type { AiMessage, AiSourceRef, ProposedAction } from '@/types'
 
 const LABEL_COLORS: Record<string, string> = {
   policy: 'bg-blue-100 text-blue-700',
@@ -11,9 +13,9 @@ const LABEL_COLORS: Record<string, string> = {
 
 const QUICK_ACTIONS = [
   'How many leave days do I have left?',
-  'What is the policy on emergency leave?',
-  'When was my last payslip?',
-  'What are my onboarding tasks?',
+  'I want to file a leave request',
+  'Clock me in for today',
+  'What is the company leave policy?',
 ]
 
 interface MessageWithSources extends AiMessage {
@@ -25,9 +27,11 @@ export default function AiChatPage() {
   const [conversationId, setConversationId] = useState<string | undefined>()
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [rateLimitRemaining, setRateLimitRemaining] = useState<number | null>(null)
   const [loadingHistory, setLoadingHistory] = useState(true)
+  const [pendingAction, setPendingAction] = useState<ProposedAction | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -37,7 +41,7 @@ export default function AiChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, sending])
+  }, [messages, sending, pendingAction])
 
   async function loadHistory() {
     setLoadingHistory(true)
@@ -55,6 +59,15 @@ export default function AiChatPage() {
   async function send(text: string) {
     const trimmed = text.trim()
     if (!trimmed || sending) return
+
+    // Implicitly cancel any pending action if user sends a new message
+    if (pendingAction) {
+      setPendingAction(null)
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: 'Previous action cancelled. How can I help you?', created_at: new Date().toISOString() },
+      ])
+    }
 
     const userMsg: MessageWithSources = {
       role: 'user',
@@ -81,15 +94,55 @@ export default function AiChatPage() {
         sources: result.sources.length > 0 ? result.sources : undefined,
       }
       setMessages((prev) => [...prev, assistantMsg])
+
+      if (result.proposed_action) {
+        setPendingAction(result.proposed_action)
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Something went wrong.'
       setError(msg)
-      // Remove the optimistic user message on error
       setMessages((prev) => prev.slice(0, -1))
     } finally {
       setSending(false)
       inputRef.current?.focus()
     }
+  }
+
+  async function handleConfirm() {
+    if (!pendingAction || confirming) return
+    setConfirming(true)
+    setError(null)
+
+    try {
+      const result = await confirmAction({
+        action_type: pendingAction.action_type,
+        args: pendingAction.args,
+        idempotency_key: pendingAction.idempotency_key,
+      })
+      setPendingAction(null)
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: `✅ ${result.message}`,
+          created_at: new Date().toISOString(),
+        },
+      ])
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Action failed.'
+      setError(msg)
+      // Keep pending action so user can retry after understanding the error
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  function handleCancel() {
+    setPendingAction(null)
+    setMessages((prev) => [
+      ...prev,
+      { role: 'assistant', content: 'Action cancelled. Is there anything else I can help you with?', created_at: new Date().toISOString() },
+    ])
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -104,6 +157,7 @@ export default function AiChatPage() {
     setConversationId(undefined)
     setError(null)
     setRateLimitRemaining(null)
+    setPendingAction(null)
     inputRef.current?.focus()
   }
 
@@ -155,7 +209,7 @@ export default function AiChatPage() {
             <div>
               <p className="font-semibold text-on-surface">Ask me anything about HR</p>
               <p className="mt-1 text-sm text-on-surface-variant">
-                Leave balances, policies, payslips, onboarding tasks, and more.
+                Leave balances, policies, file leave, clock in, and more.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2 pt-2">
@@ -190,7 +244,40 @@ export default function AiChatPage() {
                       : 'rounded-tl-sm bg-blue-50 text-on-surface'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  {msg.role === 'assistant' ? (
+                    <div className="text-sm leading-relaxed text-on-surface [&>*:first-child]:mt-0">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          p: ({_node, ...props}) => <p className="mb-3 last:mb-0" {...props} />,
+                          ul: ({_node, ...props}) => <ul className="list-disc pl-5 mb-3 space-y-1" {...props} />,
+                          ol: ({_node, ...props}) => <ol className="list-decimal pl-5 mb-3 space-y-1" {...props} />,
+                          li: ({_node, ...props}) => <li className="" {...props} />,
+                          strong: ({_node, ...props}) => <strong className="font-bold text-on-surface" {...props} />,
+                          h1: ({_node, ...props}) => <h1 className="text-base font-bold mb-2 mt-4 text-on-surface" {...props} />,
+                          h2: ({_node, ...props}) => <h2 className="text-sm font-bold mb-2 mt-3 text-on-surface" {...props} />,
+                          h3: ({_node, ...props}) => <h3 className="text-sm font-semibold mb-2 mt-3 text-on-surface" {...props} />,
+                          a: ({_node, ...props}) => <a className="text-primary hover:underline" {...props} />,
+                          code: ({_node, className, children, ...props}) => {
+                            const match = /language-(\w+)/.exec(className || '')
+                            return !match ? (
+                              <code className="bg-surface-variant px-1.5 py-0.5 rounded text-xs font-mono" {...props}>
+                                {children}
+                              </code>
+                            ) : (
+                              <code className={className} {...props}>
+                                {children}
+                              </code>
+                            )
+                          }
+                        }}
+                      >
+                        {msg.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  )}
                 </div>
                 {msg.sources && msg.sources.length > 0 && (
                   <div className="flex flex-wrap gap-1 px-1">
@@ -227,6 +314,40 @@ export default function AiChatPage() {
           </div>
         )}
 
+        {/* Action confirmation card */}
+        {pendingAction && !sending && (
+          <div className="flex justify-start">
+            <div className="max-w-[90%] w-full rounded-2xl rounded-tl-sm border border-amber-200 bg-amber-50 p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-amber-600 text-base">pending_actions</span>
+                <p className="text-sm font-semibold text-amber-900">Confirm Action</p>
+              </div>
+              <p className="text-sm text-amber-800 leading-relaxed">{pendingAction.summary}</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleConfirm}
+                  disabled={confirming}
+                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50 transition-opacity"
+                >
+                  {confirming ? (
+                    <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                  ) : (
+                    <span className="material-symbols-outlined text-sm">check_circle</span>
+                  )}
+                  {confirming ? 'Processing…' : 'Confirm'}
+                </button>
+                <button
+                  onClick={handleCancel}
+                  disabled={confirming}
+                  className="rounded-lg border border-outline-variant px-4 py-2 text-sm text-on-surface-variant hover:bg-surface-low disabled:opacity-50 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {error && (
           <div className="flex justify-center">
             <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-2 text-xs text-red-600">
@@ -246,15 +367,15 @@ export default function AiChatPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask a question…"
+            placeholder="Ask a question or request an action…"
             rows={1}
-            disabled={sending}
+            disabled={sending || confirming}
             className="flex-1 resize-none rounded-xl border border-outline-variant px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 max-h-32 overflow-y-auto"
             style={{ lineHeight: '1.5' }}
           />
           <button
             onClick={() => send(input)}
-            disabled={!input.trim() || sending}
+            disabled={!input.trim() || sending || confirming}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white hover:opacity-90 transition-opacity disabled:opacity-40"
             aria-label="Send message"
           >
@@ -262,7 +383,7 @@ export default function AiChatPage() {
           </button>
         </div>
         <p className="mt-1.5 text-center text-[10px] text-on-surface-variant">
-          AI responses are based on your live HR data and company policies. Always verify with HR for critical decisions.
+          AI responses are based on your live HR data and company policies. Always confirm before taking actions.
         </p>
       </div>
 

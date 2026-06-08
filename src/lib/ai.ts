@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { AiChatResponse, AiConversation, EmbedDocumentResponse } from '@/types'
+import type { AiChatResponse, AiConversation, ConfirmActionRequest, ConfirmActionResponse, EmbedDocumentResponse } from '@/types'
 
 export async function sendChatMessage(
   message: string,
@@ -39,6 +39,15 @@ export async function embedDocument(documentId: string): Promise<EmbedDocumentRe
   if (error) throw new Error(error.message)
   if (data?.error) throw new Error(data.error)
   return data as EmbedDocumentResponse
+}
+
+export async function confirmAction(request: ConfirmActionRequest): Promise<ConfirmActionResponse> {
+  const { data, error } = await supabase.functions.invoke('ai-confirm-action', {
+    body: request,
+  })
+  if (error) throw new Error(error.message)
+  if (data?.error) throw new Error(data.error)
+  return data as ConfirmActionResponse
 }
 
 export async function getChunkCount(documentId: string): Promise<number> {

@@ -17,11 +17,31 @@ export interface AiSourceRef {
   doc_label: string
 }
 
+export interface ProposedAction {
+  action_type: 'submit_leave_request' | 'cancel_leave_request' | 'clock_in' | 'clock_out' | 'approve_leave' | 'reject_leave'
+  args: Record<string, unknown>
+  idempotency_key: string
+  summary: string
+}
+
+export interface ConfirmActionRequest {
+  action_type: string
+  args: Record<string, unknown>
+  idempotency_key: string
+}
+
+export interface ConfirmActionResponse {
+  success: boolean
+  message: string
+  entity_id?: string
+}
+
 export interface AiChatResponse {
   reply: string
   conversation_id: string
   sources: AiSourceRef[]
   rate_limit_remaining?: number
+  proposed_action?: ProposedAction
 }
 
 export interface KnowledgeChunk {

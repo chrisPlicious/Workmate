@@ -144,10 +144,21 @@ Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `o
 **`POST /functions/v1/ai-chat`**
 - Auth: JWT (all authenticated users)
 - Body: `{ message: string, conversation_id?: string }`
-- Flow: rate-limit check (counts today's user messages in `ai_conversations`) → fetch live HR context (leave balances, attendance last 7 days, payslips last 3) → embed query via OpenAI → `match_knowledge_chunks` RPC (cosine similarity, threshold 0.3, top 5) → assemble Claude prompt → call `claude-haiku-4-5-20251001` with system prompt caching → persist to `ai_conversations` → return reply + sources
-- Returns: `{ reply, conversation_id, sources: [{doc_title, doc_label}][], rate_limit_remaining }`
+- Flow: rate-limit check → fetch live HR context (leave balances + leave types + pending requests + today attendance + recent payslips + team pending leave for managers) → embed query via Voyage AI → `match_knowledge_chunks` RPC (cosine similarity, threshold 0.3, top 5) → assemble Claude prompt with 6 tool definitions → call `claude-sonnet-4-6` with system prompt caching → if tool_use block returned, mint idempotency_key and return proposed_action; else return text reply → persist user+assistant turn to `ai_conversations`
+- Returns: `{ reply, conversation_id, sources: [{doc_title, doc_label}][], rate_limit_remaining, proposed_action? }`
+- `proposed_action` shape: `{ action_type, args, idempotency_key, summary }` — present when Claude calls a tool
 - Errors: `Unauthorized`, `429` (daily limit hit), `AI API keys not configured`
-- Required secrets: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
+- Required secrets: `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`
+- Tools defined: `submit_leave_request`, `cancel_leave_request`, `clock_in`, `clock_out`, `approve_leave` (manager+), `reject_leave` (manager+)
+
+**`POST /functions/v1/ai-confirm-action`**
+- Auth: JWT (all authenticated users)
+- Body: `{ action_type: string, args: Record<string,unknown>, idempotency_key: string }`
+- Flow: auth + role check → idempotency dedup (queries `audit_logs.before @> {idempotency_key}`) → execute action via user-scoped RPC → write `audit_logs` row (source = ai_assistant, before = {idempotency_key}) → return result
+- Returns: `{ success: true, message: string, entity_id?: string }`
+- Idempotency: if `audit_logs` already contains a row for this actor + idempotency_key, returns cached result without re-executing
+- Role guards: `approve_leave` / `reject_leave` require manager, hr_admin, or super_admin; all other actions require any authenticated user
+- Errors: `Unauthorized`, `403 Insufficient permissions`, `400 Invalid action_type`, `500` (RPC error propagated in natural language)
 
 ### RPC Functions
 
@@ -165,10 +176,11 @@ Note: `html_body` is stripped of `<script>`, `<iframe>`, `<form>`, `<embed>`, `o
 
 | Function | Description |
 |---|---|
-| `sendChatMessage(message, conversationId?)` | Call ai-chat Edge Function; returns reply + sources |
+| `sendChatMessage(message, conversationId?)` | Call ai-chat Edge Function; returns reply + sources + optional proposed_action |
+| `confirmAction(request)` | Call ai-confirm-action Edge Function; executes confirmed action with idempotency |
 | `getLatestConversation()` | Load most-recent conversation for current user |
 | `loadConversation(id)` | Load specific conversation by id |
-| `embedDocument(documentId)` | Call embed-document Edge Function |
+| `embedDocument(documentId)` | Call embed-doc Edge Function |
 | `getChunkCount(documentId)` | Count embedded chunks for a document |
 
 ### Client lib (`src/lib/knowledge.ts`) — additions

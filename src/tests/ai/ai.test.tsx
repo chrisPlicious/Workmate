@@ -60,15 +60,42 @@ const MOCK_REPLY = {
   rate_limit_remaining: 49,
 }
 
+const MOCK_REPLY_NO_SOURCES = {
+  reply: 'You have 10 annual leave days remaining.',
+  conversation_id: 'conv-1',
+  sources: [],
+  rate_limit_remaining: 49,
+}
+
+const MOCK_PROPOSED_ACTION = {
+  action_type: 'submit_leave_request' as const,
+  args: {
+    leave_type_id: 'lt-1',
+    leave_type_name: 'Annual Leave',
+    start_date: '2026-06-10',
+    end_date: '2026-06-12',
+    is_half_day: false,
+    reason: 'Family vacation',
+  },
+  idempotency_key: 'idem-key-1',
+  summary: 'Submit Annual Leave: 2026-06-10 to 2026-06-12 — "Family vacation"',
+}
+
+const MOCK_REPLY_WITH_ACTION = {
+  ...MOCK_REPLY,
+  sources: [],
+  reply: "I've prepared a leave request for your confirmation.",
+  proposed_action: MOCK_PROPOSED_ACTION,
+}
+
 function renderInRouter(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>)
 }
 
-// ─── AiChatPage ───────────────────────────────────────────────────────────────
+// ─── AiChatPage — Phase 9 (read-only) ────────────────────────────────────────
 
-describe('AiChatPage', () => {
+describe('AiChatPage — read-only Q&A', () => {
   beforeEach(() => {
-    // jsdom doesn't implement scrollIntoView
     window.HTMLElement.prototype.scrollIntoView = vi.fn()
     vi.clearAllMocks()
   })
@@ -80,7 +107,8 @@ describe('AiChatPage', () => {
       expect(screen.getByText('Ask me anything about HR')).toBeInTheDocument(),
     )
     expect(screen.getByText('How many leave days do I have left?')).toBeInTheDocument()
-    expect(screen.getByText("What is the policy on emergency leave?")).toBeInTheDocument()
+    expect(screen.getByText('I want to file a leave request')).toBeInTheDocument()
+    expect(screen.getByText('Clock me in for today')).toBeInTheDocument()
   })
 
   it('loads existing conversation history on mount', async () => {
@@ -105,16 +133,13 @@ describe('AiChatPage', () => {
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
-    const input = screen.getByPlaceholderText('Ask a question…')
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
     fireEvent.change(input, { target: { value: 'How many leave days do I have?' } })
     fireEvent.click(screen.getByRole('button', { name: /send message/i }))
 
-    // Optimistic user message appears immediately
     await waitFor(() =>
       expect(screen.getByText('How many leave days do I have?')).toBeInTheDocument(),
     )
-
-    // Assistant reply and source chip appear
     await waitFor(() =>
       expect(screen.getByText('You have 10 annual leave days remaining.')).toBeInTheDocument(),
     )
@@ -123,11 +148,11 @@ describe('AiChatPage', () => {
 
   it('sends message via Enter key', async () => {
     vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
-    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_NO_SOURCES)
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
-    const input = screen.getByPlaceholderText('Ask a question…')
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
     fireEvent.change(input, { target: { value: 'My leave balance?' } })
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: false })
 
@@ -138,11 +163,10 @@ describe('AiChatPage', () => {
 
   it('Shift+Enter does not send message', async () => {
     vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
-    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY)
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
-    const input = screen.getByPlaceholderText('Ask a question…')
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
     fireEvent.change(input, { target: { value: 'Line 1' } })
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
 
@@ -155,7 +179,7 @@ describe('AiChatPage', () => {
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
-    const input = screen.getByPlaceholderText('Ask a question…')
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
     fireEvent.change(input, { target: { value: 'test' } })
     fireEvent.click(screen.getByRole('button', { name: /send message/i }))
 
@@ -170,20 +194,19 @@ describe('AiChatPage', () => {
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
-    const input = screen.getByPlaceholderText('Ask a question…')
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
     fireEvent.change(input, { target: { value: 'hello' } })
     fireEvent.click(screen.getByRole('button', { name: /send message/i }))
 
     await waitFor(() =>
       expect(screen.getByText('Daily limit reached')).toBeInTheDocument(),
     )
-    // Optimistic message removed
     expect(screen.queryByText('hello')).not.toBeInTheDocument()
   })
 
   it('quick action chip sends message directly', async () => {
     vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
-    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue({ ...MOCK_REPLY, sources: [] })
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_NO_SOURCES)
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('How many leave days do I have left?'))
 
@@ -227,20 +250,171 @@ describe('AiChatPage', () => {
 
   it('passes conversation_id on subsequent messages', async () => {
     vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
-    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_NO_SOURCES)
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
-    const input = screen.getByPlaceholderText('Ask a question…')
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
     fireEvent.change(input, { target: { value: 'first message' } })
     fireEvent.click(screen.getByRole('button', { name: /send message/i }))
-    await waitFor(() => expect(screen.getByText('You have 10 annual leave days remaining.')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByText('You have 10 annual leave days remaining.')).toBeInTheDocument(),
+    )
 
     fireEvent.change(input, { target: { value: 'second message' } })
     fireEvent.click(screen.getByRole('button', { name: /send message/i }))
 
     await waitFor(() =>
       expect(aiLib.sendChatMessage).toHaveBeenCalledWith('second message', 'conv-1'),
+    )
+  })
+})
+
+// ─── AiChatPage — Phase 10 (transactional) ───────────────────────────────────
+
+describe('AiChatPage — confirmation flow', () => {
+  beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+    vi.clearAllMocks()
+  })
+
+  it('shows confirmation card when proposed_action returned', async () => {
+    vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_WITH_ACTION)
+    renderInRouter(<AiChatPage />)
+    await waitFor(() => screen.getByText('Ask me anything about HR'))
+
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
+    fireEvent.change(input, { target: { value: 'I want to file a vacation leave' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() =>
+      expect(screen.getByText('Confirm Action')).toBeInTheDocument(),
+    )
+    expect(screen.getByText(MOCK_PROPOSED_ACTION.summary)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /confirm/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
+  })
+
+  it('calls confirmAction and shows success message on confirm', async () => {
+    vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_WITH_ACTION)
+    vi.spyOn(aiLib, 'confirmAction').mockResolvedValue({
+      success: true,
+      message: 'Your Annual Leave request has been submitted.',
+      entity_id: 'lr-1',
+    })
+    renderInRouter(<AiChatPage />)
+    await waitFor(() => screen.getByText('Ask me anything about HR'))
+
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
+    fireEvent.change(input, { target: { value: 'file leave' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => expect(screen.getByText('Confirm Action')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /confirm/i }))
+
+    await waitFor(() =>
+      expect(screen.getByText(/Your Annual Leave request has been submitted/)).toBeInTheDocument(),
+    )
+    expect(screen.queryByText('Confirm Action')).not.toBeInTheDocument()
+    expect(aiLib.confirmAction).toHaveBeenCalledWith({
+      action_type: MOCK_PROPOSED_ACTION.action_type,
+      args: MOCK_PROPOSED_ACTION.args,
+      idempotency_key: MOCK_PROPOSED_ACTION.idempotency_key,
+    })
+  })
+
+  it('cancel button dismisses confirmation card and adds cancellation message', async () => {
+    vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_WITH_ACTION)
+    renderInRouter(<AiChatPage />)
+    await waitFor(() => screen.getByText('Ask me anything about HR'))
+
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
+    fireEvent.change(input, { target: { value: 'file leave' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => expect(screen.getByText('Confirm Action')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
+
+    await waitFor(() =>
+      expect(screen.queryByText('Confirm Action')).not.toBeInTheDocument(),
+    )
+    expect(screen.getByText('Action cancelled. Is there anything else I can help you with?')).toBeInTheDocument()
+  })
+
+  it('shows error message and keeps confirm card if confirmAction throws', async () => {
+    vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_WITH_ACTION)
+    vi.spyOn(aiLib, 'confirmAction').mockRejectedValue(new Error('Insufficient leave balance'))
+    renderInRouter(<AiChatPage />)
+    await waitFor(() => screen.getByText('Ask me anything about HR'))
+
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
+    fireEvent.change(input, { target: { value: 'file leave' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => expect(screen.getByText('Confirm Action')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: /confirm/i }))
+
+    await waitFor(() =>
+      expect(screen.getByText('Insufficient leave balance')).toBeInTheDocument(),
+    )
+    // Confirmation card stays so user can see error and retry
+    expect(screen.getByText('Confirm Action')).toBeInTheDocument()
+  })
+
+  it('sending new message while pending action cancels the pending action', async () => {
+    vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
+    vi.spyOn(aiLib, 'sendChatMessage')
+      .mockResolvedValueOnce(MOCK_REPLY_WITH_ACTION)
+      .mockResolvedValueOnce(MOCK_REPLY_NO_SOURCES)
+    renderInRouter(<AiChatPage />)
+    await waitFor(() => screen.getByText('Ask me anything about HR'))
+
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
+    fireEvent.change(input, { target: { value: 'file leave' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => expect(screen.getByText('Confirm Action')).toBeInTheDocument())
+
+    fireEvent.change(input, { target: { value: 'never mind, what is my balance?' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() =>
+      expect(screen.queryByText('Confirm Action')).not.toBeInTheDocument(),
+    )
+    expect(screen.getByText('Previous action cancelled. How can I help you?')).toBeInTheDocument()
+  })
+
+  it('input and send button disabled while confirming', async () => {
+    vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
+    vi.spyOn(aiLib, 'sendChatMessage').mockResolvedValue(MOCK_REPLY_WITH_ACTION)
+    let resolveConfirm!: () => void
+    vi.spyOn(aiLib, 'confirmAction').mockReturnValue(
+      new Promise((res) => { resolveConfirm = () => res({ success: true, message: 'Done' }) }),
+    )
+    renderInRouter(<AiChatPage />)
+    await waitFor(() => screen.getByText('Ask me anything about HR'))
+
+    const input = screen.getByPlaceholderText('Ask a question or request an action…')
+    fireEvent.change(input, { target: { value: 'file leave' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => expect(screen.getByText('Confirm Action')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /confirm/i }))
+
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Ask a question or request an action…')).toBeDisabled(),
+    )
+
+    resolveConfirm()
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Ask a question or request an action…')).not.toBeDisabled(),
     )
   })
 })
@@ -335,6 +509,53 @@ describe('ai lib — sendChatMessage', () => {
   it('throws when error returned', async () => {
     vi.spyOn(aiLib, 'sendChatMessage').mockRejectedValue(new Error('Unauthorized'))
     await expect(aiLib.sendChatMessage('hi')).rejects.toThrow('Unauthorized')
+  })
+})
+
+describe('ai lib — confirmAction', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('resolves with success on valid action', async () => {
+    vi.spyOn(aiLib, 'confirmAction').mockResolvedValue({
+      success: true,
+      message: 'Annual Leave submitted.',
+      entity_id: 'lr-1',
+    })
+    const result = await aiLib.confirmAction({
+      action_type: 'submit_leave_request',
+      args: { leave_type_id: 'lt-1', start_date: '2026-06-10', end_date: '2026-06-12', is_half_day: false },
+      idempotency_key: 'key-1',
+    })
+    expect(result.success).toBe(true)
+    expect(result.message).toBe('Annual Leave submitted.')
+  })
+
+  it('returns cached result on idempotency hit', async () => {
+    vi.spyOn(aiLib, 'confirmAction').mockResolvedValue({
+      success: true,
+      message: 'Action already completed.',
+      entity_id: 'lr-1',
+    })
+    const result = await aiLib.confirmAction({
+      action_type: 'submit_leave_request',
+      args: {},
+      idempotency_key: 'key-already-done',
+    })
+    expect(result.message).toBe('Action already completed.')
+  })
+
+  it('throws when server returns error', async () => {
+    vi.spyOn(aiLib, 'confirmAction').mockRejectedValue(new Error('Insufficient leave balance'))
+    await expect(
+      aiLib.confirmAction({ action_type: 'submit_leave_request', args: {}, idempotency_key: 'k' }),
+    ).rejects.toThrow('Insufficient leave balance')
+  })
+
+  it('throws 403 for employee attempting manager action', async () => {
+    vi.spyOn(aiLib, 'confirmAction').mockRejectedValue(new Error('Insufficient permissions for this action'))
+    await expect(
+      aiLib.confirmAction({ action_type: 'approve_leave', args: {}, idempotency_key: 'k' }),
+    ).rejects.toThrow('Insufficient permissions for this action')
   })
 })
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## [Phase 10 — AI Transactional Assistant] — 2026-06-08
+
+### Added
+- `ai-confirm-action` Edge Function — executes confirmed AI-proposed actions (submit leave, cancel leave, clock in/out, approve/reject leave) with idempotency dedup via `audit_logs.before @> {idempotency_key}` and audit trail (source = ai_assistant)
+- 6 Claude tool definitions in `ai-chat`: `submit_leave_request`, `cancel_leave_request`, `clock_in`, `clock_out`, `approve_leave`, `reject_leave`
+- Confirmation card UI in `AiChatPage` — amber card with action summary, Confirm + Cancel buttons; appears when assistant proposes an action; disabled while confirming; kept visible on error so user can retry
+- `ProposedAction`, `ConfirmActionRequest`, `ConfirmActionResponse` types in `src/types/ai.ts`
+- `confirmAction()` in `src/lib/ai.ts` — calls `ai-confirm-action` Edge Function
+- 10 new tests for confirmation flow (show card, confirm success, cancel, error keeps card, double-send cancels pending, input disabled while confirming, 4 confirmAction unit tests)
+
+### Changed
+- `ai-chat` model upgraded from `claude-haiku-4-5-20251001` to `claude-sonnet-4-6` for tool-calling accuracy
+- `ai-chat` HR context now includes leave type IDs (for submit_leave_request), user's pending leave request IDs (for cancel_leave_request), today's clock status, and team pending leave request IDs (for approve/reject)
+- `AiChatPage` quick actions updated: "I want to file a leave request" and "Clock me in for today" replace two read-only prompts
+- Input/send button disabled while confirm is in progress
+
 ## [Phase 9 — AI Knowledge Assistant (Read-Only)] — 2026-06-08
 
 ### Added
