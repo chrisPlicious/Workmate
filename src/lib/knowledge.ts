@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { extractTextFromFile } from './extractText'
 import type { KnowledgeDocument, KnowledgeDocumentLabel } from '@/types'
 
 export async function getDocumentChunkCount(documentId: string): Promise<number> {
@@ -25,6 +26,9 @@ export async function uploadKnowledgeDocument(
   file: File,
   meta: { title: string; label: KnowledgeDocumentLabel },
 ): Promise<KnowledgeDocument> {
+  // Extract text client-side before upload — failure aborts cleanly before storage write
+  const extractedText = await extractTextFromFile(file)
+
   const filePath = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
 
   const { error: uploadErr } = await supabase.storage
@@ -41,6 +45,7 @@ export async function uploadKnowledgeDocument(
       file_name: file.name,
       file_size: file.size,
       mime_type: file.type,
+      extracted_text: extractedText,
     })
     .select()
     .single()

@@ -1,6 +1,7 @@
 // embed-document — chunks a knowledge document and stores vector embeddings
 // Auth: hr_admin / super_admin only
 // Uses raw fetch (no supabase-js SDK) to stay within edge function memory limits
+// Text extraction is done client-side at upload time; this function reads extracted_text directly.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,71 +34,6 @@ function chunkText(text: string): string[] {
   }
 
   return chunks
-}
-
-function extractPdfText(buffer: ArrayBuffer): string {
-  // Cap at 400KB to stay within CPU limits
-  const raw = new TextDecoder('latin1').decode(
-    buffer.byteLength > 400000 ? buffer.slice(0, 400000) : buffer
-  )
-
-  const parts: string[] = []
-  let pos = 0
-
-  // Iterative BT/ET scan with indexOf — O(n), no backtracking
-  while (pos < raw.length && parts.length < 2000) {
-    const btIdx = raw.indexOf('BT', pos)
-    if (btIdx === -1) break
-
-    const prev = btIdx > 0 ? raw.charCodeAt(btIdx - 1) : 10
-    if (prev > 0x20) { pos = btIdx + 1; continue }
-
-    const etIdx = raw.indexOf('ET', btIdx + 2)
-    if (etIdx === -1) break
-
-    if (etIdx - btIdx > 4000) { pos = btIdx + 2; continue }
-
-    const block = raw.slice(btIdx + 2, etIdx)
-    let i = 0
-    while (i < block.length) {
-      if (block[i] !== '(') { i++; continue }
-      let j = i + 1
-      while (j < block.length) {
-        if (block[j] === '\\') { j += 2; continue }
-        if (block[j] === ')') break
-        j++
-      }
-      const str = block.slice(i + 1, j)
-        .replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\t/g, ' ').replace(/\\(.)/g, '$1')
-      const after = block.slice(j + 1, j + 12).trimStart()
-      if (after.startsWith('Tj') || after.startsWith("'")) {
-        const clean = str.replace(/[^\x20-\x7E\n]/g, '')
-        if (clean.trim().length > 1) parts.push(clean)
-      }
-      i = j + 1
-    }
-
-    pos = etIdx + 2
-  }
-
-  if (parts.length > 0) {
-    return parts.join(' ').replace(/ {2,}/g, ' ').trim()
-  }
-
-  return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
-    .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
-    .replace(/ {4,}/g, ' ')
-    .trim()
-}
-
-function extractText(buffer: ArrayBuffer, mimeType: string): string {
-  if (!mimeType || mimeType === 'text/plain') {
-    return new TextDecoder().decode(buffer)
-  }
-  if (mimeType === 'application/pdf') {
-    return extractPdfText(buffer)
-  }
-  return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
 }
 
 Deno.serve(async (req) => {
@@ -154,7 +90,7 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Fetch document metadata
+    // Fetch document metadata (includes extracted_text)
     const docRes = await fetch(
       `${SUPA_URL}/rest/v1/knowledge_documents?select=*&id=eq.${document_id}&limit=1`,
       { headers: { 'Authorization': `Bearer ${SERVICE_KEY}`, 'apikey': SERVICE_KEY } },
@@ -167,45 +103,13 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Get signed URL
-    const signRes = await fetch(
-      `${SUPA_URL}/storage/v1/object/sign/knowledge-documents/${doc.file_path}`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${SERVICE_KEY}`,
-          'apikey': SERVICE_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ expiresIn: 300 }),
-      },
-    )
-    if (!signRes.ok) {
-      const signErr = await signRes.text()
-      throw new Error(`Failed to get download URL: ${signRes.status} ${signErr}`)
-    }
-    const signJson = await signRes.json()
-    const signedURL = signJson.signedURL ?? signJson.signedUrl ?? signJson.signed_url ?? ''
-    if (!signedURL) throw new Error(`No signedURL in response: ${JSON.stringify(signJson)}`)
-    // signedURL is relative to /storage/v1, e.g. /object/sign/bucket/path?token=xxx
-    const downloadUrl = signedURL.startsWith('http')
-      ? signedURL
-      : `${SUPA_URL}/storage/v1${signedURL.startsWith('/') ? signedURL : '/' + signedURL}`
-
-    // Download file
-    const fileRes = await fetch(downloadUrl)
-    if (!fileRes.ok) {
-      const dlErr = await fileRes.text()
-      throw new Error(`Failed to download file: ${fileRes.status} ${dlErr.slice(0, 200)}`)
-    }
-
-    const buffer = await fileRes.arrayBuffer()
-    const rawText = extractText(buffer, doc.mime_type ?? 'text/plain')
-
+    // Use pre-extracted text stored at upload time — no file download needed
+    const rawText: string = doc.extracted_text ?? ''
     if (!rawText.trim()) {
-      return new Response(JSON.stringify({ error: 'No text extracted from document' }), {
-        status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return new Response(
+        JSON.stringify({ error: 'Document has no extracted text — re-upload the document' }),
+        { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
     }
 
     const chunks = chunkText(rawText)
