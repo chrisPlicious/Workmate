@@ -62,6 +62,23 @@ interface ProposedAction {
   summary: string
 }
 
+interface OnboardingProgressRow {
+  is_complete: boolean
+  completed_at: string | null
+  onboarding_tasks: {
+    id: string
+    title: string
+    category: string | null
+    is_required: boolean
+    order_index: number
+  } | null
+}
+
+interface EmployeeListItem {
+  id: string
+  full_name: string
+}
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -71,7 +88,8 @@ const SYSTEM_PROMPT = `You are MyHR Assistant, an intelligent HR assistant.
 
 You can:
 1. Answer questions about HR data and company policies (read-only)
-2. Perform HR actions on behalf of the user — with explicit confirmation before anything executes
+2. Look up onboarding task progress using tools (executes immediately, no confirmation needed)
+3. Perform HR actions on behalf of the user — with explicit confirmation before anything executes
 
 TRANSACTIONAL RULES (non-negotiable):
 - Gather all required information through conversation first — ask clarifying questions
@@ -83,6 +101,11 @@ TRANSACTIONAL RULES (non-negotiable):
 AVAILABLE ACTIONS (use tools for these):
 - Employees: submit leave request, cancel a pending leave request, clock in, clock out
 - Managers/HR Admin: also approve or reject team leave requests
+
+READ-ONLY TOOLS (execute immediately — no confirmation needed):
+- get_my_onboarding_progress: get your own onboarding task list and completion status
+- get_employee_onboarding_progress: get a specific employee's onboarding progress (managers/HR only; use employee_id from the employees list in hr_context)
+- get_all_onboarding_progress: get all employees' onboarding completion overview (HR Admin only)
 
 READ-ONLY RULES:
 - Answer ONLY from the provided hr_context and policy_context. Never fabricate numbers or policy details.
@@ -163,7 +186,31 @@ const TOOLS: Anthropic.Tool[] = [
       required: ['leave_request_id', 'employee_name', 'leave_summary', 'comment'],
     },
   },
+  {
+    name: 'get_my_onboarding_progress',
+    description: 'Get the current user\'s onboarding task list and completion status. Call immediately when user asks about their onboarding progress — no confirmation needed.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'get_employee_onboarding_progress',
+    description: 'Get a specific employee\'s onboarding progress. Managers and HR admins only. Use employee_id from the employees list in hr_context.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        employee_id: { type: 'string', description: 'UUID of the employee from the employees list in hr_context' },
+        employee_name: { type: 'string', description: 'Employee full name for display' },
+      },
+      required: ['employee_id', 'employee_name'],
+    },
+  },
+  {
+    name: 'get_all_onboarding_progress',
+    description: 'Get onboarding completion overview for all employees. HR Admin and Super Admin only.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
 ]
+
+const READ_ONLY_TOOLS = new Set(['get_my_onboarding_progress', 'get_employee_onboarding_progress', 'get_all_onboarding_progress'])
 
 async function embedQuery(text: string, apiKey: string): Promise<number[]> {
   const res = await fetch('https://api.voyageai.com/v1/embeddings', {
@@ -194,6 +241,123 @@ function buildActionSummary(name: string, input: Record<string, unknown>): strin
       return `Reject ${input.employee_name}'s leave: ${input.leave_summary} — Reason: "${input.comment}"`
     default:
       return `Execute: ${name}`
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+async function executeReadOnlyTool(
+  toolName: string,
+  toolInput: Record<string, unknown>,
+  userId: string,
+  userRole: string,
+  supabaseAdmin: ReturnType<typeof createClient>,
+): Promise<string> {
+  switch (toolName) {
+    case 'get_my_onboarding_progress': {
+      const { data, error } = await supabaseAdmin
+        .from('onboarding_progress')
+        .select('is_complete, completed_at, onboarding_tasks(id, title, category, is_required, order_index)')
+        .eq('user_id', userId)
+
+      if (error) return `Error fetching onboarding progress: ${error.message}`
+      if (!data || data.length === 0) return 'No onboarding tasks assigned.'
+
+      const rows = (data as OnboardingProgressRow[]).sort((a, b) =>
+        (a.onboarding_tasks?.order_index ?? 0) - (b.onboarding_tasks?.order_index ?? 0)
+      )
+
+      const total = rows.length
+      const completed = rows.filter((r) => r.is_complete).length
+      const pct = Math.round((completed / total) * 100)
+      const requiredPending = rows.filter((r) => !r.is_complete && r.onboarding_tasks?.is_required).length
+
+      const taskList = rows.map((r) => {
+        const t = r.onboarding_tasks
+        const status = r.is_complete ? '✓' : '○'
+        const req = t?.is_required ? ' [Required]' : ''
+        const cat = t?.category ? ` (${t.category})` : ''
+        return `${status} ${t?.title}${req}${cat}`
+      }).join('\n')
+
+      return `Onboarding Progress: ${completed}/${total} tasks complete (${pct}%)\nRequired tasks still pending: ${requiredPending}\n\nTasks:\n${taskList}`
+    }
+
+    case 'get_employee_onboarding_progress': {
+      const isManagerOrAbove = userRole === 'manager' || userRole === 'hr_admin' || userRole === 'super_admin'
+      if (!isManagerOrAbove) return 'Access denied. Only managers and HR admins can view other employees\' onboarding progress.'
+
+      const targetId = toolInput.employee_id as string
+      const employeeName = toolInput.employee_name as string
+
+      const { data, error } = await supabaseAdmin
+        .from('onboarding_progress')
+        .select('is_complete, completed_at, onboarding_tasks(id, title, category, is_required, order_index)')
+        .eq('user_id', targetId)
+
+      if (error) return `Error: ${error.message}`
+      if (!data || data.length === 0) return `No onboarding tasks found for ${employeeName}.`
+
+      const rows = (data as OnboardingProgressRow[]).sort((a, b) =>
+        (a.onboarding_tasks?.order_index ?? 0) - (b.onboarding_tasks?.order_index ?? 0)
+      )
+
+      const total = rows.length
+      const completed = rows.filter((r) => r.is_complete).length
+      const pct = Math.round((completed / total) * 100)
+      const requiredPending = rows.filter((r) => !r.is_complete && r.onboarding_tasks?.is_required).length
+
+      const taskList = rows.map((r) => {
+        const t = r.onboarding_tasks
+        const status = r.is_complete ? '✓' : '○'
+        const req = t?.is_required ? ' [Required]' : ''
+        const cat = t?.category ? ` (${t.category})` : ''
+        const doneAt = r.is_complete && r.completed_at
+          ? ` (completed ${new Date(r.completed_at).toLocaleDateString('en-PH')})`
+          : ''
+        return `${status} ${t?.title}${req}${cat}${doneAt}`
+      }).join('\n')
+
+      return `${employeeName} Onboarding: ${completed}/${total} (${pct}%)\nRequired pending: ${requiredPending}\n\nTasks:\n${taskList}`
+    }
+
+    case 'get_all_onboarding_progress': {
+      if (userRole !== 'hr_admin' && userRole !== 'super_admin') {
+        return 'Access denied. Only HR admins can view all employees\' onboarding progress.'
+      }
+
+      const [{ data: employees }, { data: allProgress }, { count: totalTasks }] = await Promise.all([
+        supabaseAdmin.from('users').select('id, full_name').eq('is_active', true).order('full_name'),
+        supabaseAdmin.from('onboarding_progress').select('user_id, is_complete'),
+        supabaseAdmin.from('onboarding_tasks').select('*', { count: 'exact', head: true }),
+      ])
+
+      if (!employees) return 'Error fetching employees.'
+
+      const total = totalTasks ?? 0
+      const progressMap = new Map<string, number>()
+      for (const p of (allProgress ?? [])) {
+        if (p.is_complete) progressMap.set(p.user_id, (progressMap.get(p.user_id) ?? 0) + 1)
+      }
+
+      const rows = (employees as EmployeeListItem[]).map((e) => {
+        const done = progressMap.get(e.id) ?? 0
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0
+        return `${e.full_name}: ${done}/${total} (${pct}%)`
+      })
+
+      const avgPct = employees.length > 0
+        ? Math.round(rows.reduce((sum, _, i) => {
+            const e = (employees as EmployeeListItem[])[i]
+            const done = progressMap.get(e.id) ?? 0
+            return sum + (total > 0 ? (done / total) * 100 : 0)
+          }, 0) / employees.length)
+        : 0
+
+      return `All Employee Onboarding (${employees.length} active employees, avg ${avgPct}% complete):\n\n${rows.join('\n')}`
+    }
+
+    default:
+      return `Unknown tool: ${toolName}`
   }
 }
 
@@ -352,6 +516,17 @@ Deno.serve(async (req) => {
       .maybeSingle(),
   ])
 
+  // Manager/HR: fetch employee list so Claude can resolve names to IDs for onboarding tools
+  let employeeList: EmployeeListItem[] = []
+  if (isManagerOrAbove) {
+    const { data: empData } = await supabaseAdmin
+      .from('users')
+      .select('id, full_name')
+      .eq('is_active', true)
+      .order('full_name')
+    employeeList = (empData ?? []) as EmployeeListItem[]
+  }
+
   // Manager: fetch team pending requests with IDs
   let teamPendingLeave: Array<{ id: string; full_name: string; leave_type: string; start_date: string; end_date: string }> = []
   if (isManagerOrAbove) {
@@ -435,6 +610,11 @@ ${payslipText}`
     hrContext += '\n\nTeam Pending Leave Requests: None'
   }
 
+  if (employeeList.length > 0) {
+    hrContext += `\n\nEmployees (use employee_id for get_employee_onboarding_progress):\n` +
+      employeeList.map((e) => `- ${e.full_name} (id: ${e.id})`).join('\n')
+  }
+
   // Vector similarity search for relevant policy chunks
   const queryEmbedding = await embedQuery(message, voyageKey)
   const { data: chunks } = await supabaseAdmin.rpc('match_knowledge_chunks', {
@@ -494,13 +674,40 @@ ${payslipText}`
   const textBlock = response.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
   const toolUseBlock = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
 
-  const reply = textBlock?.text ?? (toolUseBlock
+  let reply = textBlock?.text ?? (toolUseBlock
     ? `I've prepared the following action for your confirmation:`
     : 'I encountered an unexpected response format.')
 
   let proposedAction: ProposedAction | undefined
 
-  if (toolUseBlock) {
+  if (toolUseBlock && READ_ONLY_TOOLS.has(toolUseBlock.name)) {
+    // Read-only tool: execute immediately and call Claude again with the result
+    const toolResult = await executeReadOnlyTool(
+      toolUseBlock.name,
+      toolUseBlock.input as Record<string, unknown>,
+      profile.id,
+      profile.role,
+      supabaseAdmin,
+    )
+
+    const messagesWithResult: Anthropic.MessageParam[] = [
+      ...messages,
+      { role: 'assistant', content: response.content },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseBlock.id, content: toolResult }] },
+    ]
+
+    const response2 = await anthropic.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 1024,
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      tools: TOOLS,
+      messages: messagesWithResult,
+    })
+
+    const textBlock2 = response2.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
+    reply = textBlock2?.text ?? toolResult
+  } else if (toolUseBlock) {
+    // Transactional tool: require user confirmation
     const idempotencyKey = crypto.randomUUID()
     proposedAction = {
       action_type: toolUseBlock.name,
