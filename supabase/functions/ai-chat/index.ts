@@ -64,10 +64,10 @@ Rules:
 - For HR admins: you may see organisation-wide aggregates.`
 
 async function embedQuery(text: string, apiKey: string): Promise<number[]> {
-  const res = await fetch('https://api.openai.com/v1/embeddings', {
+  const res = await fetch('https://api.voyageai.com/v1/embeddings', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'text-embedding-3-small', input: text }),
+    body: JSON.stringify({ model: 'voyage-large-2', input: [text] }),
   })
   if (!res.ok) throw new Error(`Embedding error: ${await res.text()}`)
   const data = await res.json()
@@ -146,9 +146,9 @@ Deno.serve(async (req) => {
   }
 
   const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY')
-  const openaiKey = Deno.env.get('OPENAI_API_KEY')
+  const openaiKey = Deno.env.get('VOYAGE_API_KEY')
   if (!anthropicKey || !openaiKey) {
-    return new Response(JSON.stringify({ error: 'AI API keys not configured' }), {
+    return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY or VOYAGE_API_KEY not configured' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }

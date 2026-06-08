@@ -60,18 +60,18 @@ async function extractText(buffer: ArrayBuffer, mimeType: string): Promise<strin
 }
 
 async function embedBatch(texts: string[], apiKey: string): Promise<number[][]> {
-  const res = await fetch('https://api.openai.com/v1/embeddings', {
+  const res = await fetch('https://api.voyageai.com/v1/embeddings', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ model: 'text-embedding-3-small', input: texts }),
+    body: JSON.stringify({ model: 'voyage-large-2', input: texts }),
   })
 
   if (!res.ok) {
     const err = await res.text()
-    throw new Error(`OpenAI embeddings API error: ${err}`)
+    throw new Error(`Voyage AI embeddings API error: ${err}`)
   }
 
   const data = await res.json()
@@ -112,9 +112,9 @@ Deno.serve(async (req) => {
     })
   }
 
-  const openaiKey = Deno.env.get('OPENAI_API_KEY')
+  const openaiKey = Deno.env.get('VOYAGE_API_KEY')
   if (!openaiKey) {
-    return new Response(JSON.stringify({ error: 'OPENAI_API_KEY not configured' }), {
+    return new Response(JSON.stringify({ error: 'VOYAGE_API_KEY not configured' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
