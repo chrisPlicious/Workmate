@@ -38,35 +38,59 @@ function chunkText(text: string): string[] {
 }
 
 function extractPdfText(buffer: ArrayBuffer): string {
-  const raw = new TextDecoder('latin1').decode(buffer)
+  // Decode as latin1 (byte-preserving) — cap at 400KB to stay within CPU limits
+  const raw = new TextDecoder('latin1').decode(
+    buffer.byteLength > 400000 ? buffer.slice(0, 400000) : buffer
+  )
 
-  // Pull text from BT...ET blocks (standard PDF text objects)
   const parts: string[] = []
-  const btEt = /BT([\s\S]*?)ET/g
-  let m: RegExpExecArray | null
-  while ((m = btEt.exec(raw)) !== null) {
-    const block = m[1]
-    // Match (string) Tj  |  [(string)] TJ  |  (string) '
-    const strPat = /\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*(?:Tj|'|")|\[((?:[^[\]]*|\[.*?\])*)\]\s*TJ/g
-    let s: RegExpExecArray | null
-    while ((s = strPat.exec(block)) !== null) {
-      if (s[1] !== undefined) {
-        parts.push(s[1].replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\(.)/g, '$1'))
-      } else if (s[2] !== undefined) {
-        const inner = /\(([^)\\]*(?:\\.[^)\\]*)*)\)/g
-        let t: RegExpExecArray | null
-        while ((t = inner.exec(s[2])) !== null) {
-          parts.push(t[1].replace(/\\(.)/g, '$1'))
-        }
+  let pos = 0
+
+  // Iterative BT/ET scan with indexOf — no backtracking, O(n)
+  while (pos < raw.length && parts.length < 2000) {
+    const btIdx = raw.indexOf('BT', pos)
+    if (btIdx === -1) break
+
+    // Require whitespace before BT to avoid false positives in binary blobs
+    const prev = btIdx > 0 ? raw.charCodeAt(btIdx - 1) : 10
+    if (prev > 0x20) { pos = btIdx + 1; continue }
+
+    const etIdx = raw.indexOf('ET', btIdx + 2)
+    if (etIdx === -1) break
+
+    // Skip huge blocks — binary streams (images/fonts), not text
+    if (etIdx - btIdx > 4000) { pos = btIdx + 2; continue }
+
+    const block = raw.slice(btIdx + 2, etIdx)
+
+    // Extract parenthesised strings followed by Tj or '
+    let i = 0
+    while (i < block.length) {
+      if (block[i] !== '(') { i++; continue }
+      let j = i + 1
+      while (j < block.length) {
+        if (block[j] === '\\') { j += 2; continue }
+        if (block[j] === ')') break
+        j++
       }
+      const str = block.slice(i + 1, j)
+        .replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\t/g, ' ').replace(/\\(.)/g, '$1')
+      const after = block.slice(j + 1, j + 12).trimStart()
+      if (after.startsWith('Tj') || after.startsWith("'")) {
+        const clean = str.replace(/[^\x20-\x7E\n]/g, '')
+        if (clean.trim().length > 1) parts.push(clean)
+      }
+      i = j + 1
     }
+
+    pos = etIdx + 2
   }
 
   if (parts.length > 0) {
     return parts.join(' ').replace(/ {2,}/g, ' ').trim()
   }
 
-  // Fallback: printable ASCII scrape (catches some PDFs the regex misses)
+  // Fallback: printable ASCII scrape
   return new TextDecoder('utf-8', { fatal: false }).decode(buffer)
     .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
     .replace(/ {4,}/g, ' ')
