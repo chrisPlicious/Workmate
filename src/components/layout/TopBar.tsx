@@ -16,7 +16,7 @@ export default function TopBar() {
     .toUpperCase()
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-outline-variant bg-white px-4">
+    <header className="flex h-[69px] shrink-0 items-center justify-between border-b border-outline-variant bg-white px-4">
       {/* Mobile brand */}
       <div className="flex items-center gap-2 lg:hidden">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">

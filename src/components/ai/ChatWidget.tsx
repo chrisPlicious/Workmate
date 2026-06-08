@@ -18,6 +18,12 @@ const LABEL_COLORS: Record<string, string> = {
 
 export default function ChatWidget() {
   const location = useLocation()
+  const isAiPage = location.pathname === '/ai/chat' || location.pathname.startsWith('/ai/chat')
+  if (isAiPage) return null
+  return <ChatWidgetInner />
+}
+
+function ChatWidgetInner() {
   const navigate = useNavigate()
 
   const [open, setOpen] = useState(false)
@@ -31,10 +37,6 @@ export default function ChatWidget() {
   const [error, setError] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-
-  // Hide entirely on the full AI chat page
-  const isAiPage = location.pathname === '/ai/chat' || location.pathname.startsWith('/ai/chat')
-  if (isAiPage) return null
 
   // Load latest conversation once when first opened
   useEffect(() => {

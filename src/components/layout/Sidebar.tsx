@@ -16,7 +16,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Leave', icon: 'event_available', to: '/leave', minRole: 'employee' },
   { label: 'Attendance', icon: 'schedule', to: '/attendance', minRole: 'employee' },
   { label: 'Notifications', icon: 'notifications', to: '/notifications', minRole: 'employee' },
-  { label: 'Payslips', icon: 'payments', to: '/notifications', minRole: 'employee' },
+  // { label: 'Payslips', icon: 'payments', to: '/notifications', minRole: 'employee' },
   { label: 'Onboarding', icon: 'person_add', to: '/onboarding', minRole: 'employee' },
   { label: 'AI Assistant', icon: 'auto_awesome', to: '/ai/chat', minRole: 'employee' },
   { label: 'Leave Approvals', icon: 'check_circle', to: '/leave/approvals', minRole: 'manager' },
