@@ -5,7 +5,7 @@ const EMPLOYEE_PASSWORD = process.env.E2E_EMPLOYEE_PASSWORD ?? 'Test1234!'
 const MANAGER_EMAIL = process.env.E2E_MANAGER_EMAIL ?? 'manager@myhr.test'
 const MANAGER_PASSWORD = process.env.E2E_MANAGER_PASSWORD ?? 'Test1234!'
 
-async function loginAs(page: Parameters<typeof test.use>[0] extends infer _ ? import('@playwright/test').Page : never, email: string, password: string) {
+async function loginAs(page: import('@playwright/test').Page, email: string, password: string) {
   await page.goto('/')
   await page.getByLabel(/email/i).fill(email)
   await page.getByLabel(/password/i).fill(password)
