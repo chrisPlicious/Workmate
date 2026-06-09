@@ -35,6 +35,6 @@ export const ATTENDANCE_STATUS_COLORS: Record<AttendanceStatus, string> = {
   present: 'border-green-200 bg-green-50 text-green-700',
   absent: 'border-red-200 bg-red-50 text-red-700',
   late: 'border-amber-200 bg-amber-50 text-amber-700',
-  half_day: 'border-blue-200 bg-blue-50 text-blue-700',
-  on_leave: 'border-purple-200 bg-purple-50 text-purple-700',
+  half_day: 'border-primary/20 bg-primary/5 text-primary',
+  on_leave: 'border-secondary/30 bg-secondary/10 text-secondary',
 }

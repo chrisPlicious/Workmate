@@ -60,3 +60,8 @@ Origin: Phase 8 — Dashboards & Reports
 Status: Active
 Summary: HR Admins export leave request data at /hr-admin/leave-report. Filters: department (dropdown from departments table), start date, end date, status (all/pending/approved/rejected/cancelled). Results table shows employee, department, leave type, dates, days count, and status badge. Export CSV button downloads filtered results as a correctly quoted CSV file.
 Origin: Phase 8 — Dashboards & Reports
+
+## Bulk Employee Import
+Status: Active
+Summary: HR Admins upload a CSV file at /hr-admin/bulk-import to invite multiple employees in a single operation. The page parses the CSV client-side, validates every row (required fields: full_name, email; optional: role, department_id, position, phone, hire_date, birthday), and shows a preview table with per-row validation errors highlighted. HR Admins click "Import N valid rows" to send invites sequentially — each row shows a live importing spinner, then a success or error status. Invalid rows are skipped; only valid rows are imported. A downloadable CSV template is available from the page.
+Origin: Phase 11 — Polish, Testing & Launch

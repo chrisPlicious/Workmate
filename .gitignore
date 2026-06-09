@@ -47,3 +47,4 @@ Thumbs.db
 vite.config.ts.timestamp-*
 sw.js
 workbox-*.js
+.gemini

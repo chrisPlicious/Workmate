@@ -10,9 +10,9 @@ interface MessageWithSources extends AiMessage {
 }
 
 const LABEL_COLORS: Record<string, string> = {
-  policy: 'bg-blue-100 text-blue-700',
+  policy: 'bg-primary/10 text-primary',
   onboarding: 'bg-green-100 text-green-700',
-  handbook: 'bg-purple-100 text-purple-700',
+  handbook: 'bg-secondary/10 text-secondary',
   benefits: 'bg-amber-100 text-amber-700',
 }
 
@@ -194,20 +194,20 @@ function ChatWidgetInner() {
                     <div className={`rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                       msg.role === 'user'
                         ? 'rounded-tr-sm bg-primary text-white'
-                        : 'rounded-tl-sm bg-blue-50 text-on-surface'
+                        : 'rounded-tl-sm bg-primary/5 text-on-surface'
                     }`}>
                       {msg.role === 'assistant' ? (
                         <div className="text-xs leading-relaxed [&>*:first-child]:mt-0">
                           <ReactMarkdown
                             remarkPlugins={[remarkGfm]}
                             components={{
-                              p: ({_node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
-                              ul: ({_node, ...props}) => <ul className="list-disc pl-4 mb-2 space-y-0.5" {...props} />,
-                              ol: ({_node, ...props}) => <ol className="list-decimal pl-4 mb-2 space-y-0.5" {...props} />,
-                              li: ({_node, ...props}) => <li {...props} />,
-                              strong: ({_node, ...props}) => <strong className="font-bold" {...props} />,
-                              a: ({_node, ...props}) => <a className="text-primary hover:underline" {...props} />,
-                              code: ({_node, children, ...props}) => (
+                              p: ({node: _n, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
+                              ul: ({node: _n, ...props}) => <ul className="list-disc pl-4 mb-2 space-y-0.5" {...props} />,
+                              ol: ({node: _n, ...props}) => <ol className="list-decimal pl-4 mb-2 space-y-0.5" {...props} />,
+                              li: ({node: _n, ...props}) => <li {...props} />,
+                              strong: ({node: _n, ...props}) => <strong className="font-bold" {...props} />,
+                              a: ({node: _n, ...props}) => <a className="text-primary hover:underline" {...props} />,
+                              code: ({node: _n, children, ...props}) => (
                                 <code className="bg-surface-variant px-1 py-0.5 rounded text-[10px] font-mono" {...props}>{children}</code>
                               ),
                             }}
@@ -236,7 +236,7 @@ function ChatWidgetInner() {
             {/* Typing indicator */}
             {sending && (
               <div className="flex justify-start">
-                <div className="rounded-2xl rounded-tl-sm bg-blue-50 px-3 py-2.5">
+                <div className="rounded-2xl rounded-tl-sm bg-primary/5 px-3 py-2.5">
                   <div className="flex gap-1">
                     {[0, 1, 2].map((i) => (
                       <span key={i} className="h-1.5 w-1.5 rounded-full bg-primary/60"

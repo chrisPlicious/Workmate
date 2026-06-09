@@ -8,19 +8,30 @@
   }
 
   html {
-    font-family: Inter, system-ui, -apple-system, sans-serif;
+    font-family: 'Open Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', 'Open Sans', system-ui, sans-serif;
+  }
+
   body {
     margin: 0;
-    background-color: #f7f9fb;
-    color: #191c1e;
+    @apply bg-gradient-to-br from-primary-50 via-white to-surface-low min-h-screen text-on-surface;
   }
 }
 
 @layer utilities {
+  .glass {
+    @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-sm;
+  }
+  
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-lg border border-white/50 shadow-md;
+  }
+
   .material-symbols-outlined {
     font-family: 'Material Symbols Outlined';
     font-weight: normal;

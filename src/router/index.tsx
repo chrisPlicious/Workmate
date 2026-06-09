@@ -29,6 +29,7 @@ const OnboardingPage = lazy(() => import('@/pages/onboarding/OnboardingPage'))
 const OnboardingManagementPage = lazy(() => import('@/pages/hr-admin/OnboardingManagementPage'))
 const KnowledgeBasePage = lazy(() => import('@/pages/hr-admin/KnowledgeBasePage'))
 const LeaveReportPage = lazy(() => import('@/pages/hr-admin/LeaveReportPage'))
+const BulkImportPage = lazy(() => import('@/pages/hr-admin/BulkImportPage'))
 const AiChatPage = lazy(() => import('@/pages/ai/AiChatPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
@@ -270,6 +271,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <LeaveReportPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/bulk-import',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <BulkImportPage />
                   </Suspense>
                 ),
               },

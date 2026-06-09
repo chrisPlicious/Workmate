@@ -6,9 +6,9 @@ import { sendChatMessage, getLatestConversation, loadConversation, confirmAction
 import type { AiMessage, AiSourceRef, ProposedAction } from '@/types'
 
 const LABEL_COLORS: Record<string, string> = {
-  policy: 'bg-blue-100 text-blue-700',
+  policy: 'bg-primary/10 text-primary',
   onboarding: 'bg-green-100 text-green-700',
-  handbook: 'bg-purple-100 text-purple-700',
+  handbook: 'bg-secondary/10 text-secondary',
   benefits: 'bg-amber-100 text-amber-700',
 }
 
@@ -254,7 +254,7 @@ export default function AiChatPage() {
                   className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     msg.role === 'user'
                       ? 'rounded-tr-sm bg-primary text-white'
-                      : 'rounded-tl-sm bg-blue-50 text-on-surface'
+                      : 'rounded-tl-sm bg-primary/5 text-on-surface'
                   }`}
                 >
                   {msg.role === 'assistant' ? (
@@ -262,16 +262,16 @@ export default function AiChatPage() {
                       <ReactMarkdown
                         remarkPlugins={[remarkGfm]}
                         components={{
-                          p: ({_node, ...props}) => <p className="mb-3 last:mb-0" {...props} />,
-                          ul: ({_node, ...props}) => <ul className="list-disc pl-5 mb-3 space-y-1" {...props} />,
-                          ol: ({_node, ...props}) => <ol className="list-decimal pl-5 mb-3 space-y-1" {...props} />,
-                          li: ({_node, ...props}) => <li className="" {...props} />,
-                          strong: ({_node, ...props}) => <strong className="font-bold text-on-surface" {...props} />,
-                          h1: ({_node, ...props}) => <h1 className="text-base font-bold mb-2 mt-4 text-on-surface" {...props} />,
-                          h2: ({_node, ...props}) => <h2 className="text-sm font-bold mb-2 mt-3 text-on-surface" {...props} />,
-                          h3: ({_node, ...props}) => <h3 className="text-sm font-semibold mb-2 mt-3 text-on-surface" {...props} />,
-                          a: ({_node, ...props}) => <a className="text-primary hover:underline" {...props} />,
-                          code: ({_node, className, children, ...props}) => {
+                          p: ({node: _n, ...props}) => <p className="mb-3 last:mb-0" {...props} />,
+                          ul: ({node: _n, ...props}) => <ul className="list-disc pl-5 mb-3 space-y-1" {...props} />,
+                          ol: ({node: _n, ...props}) => <ol className="list-decimal pl-5 mb-3 space-y-1" {...props} />,
+                          li: ({node: _n, ...props}) => <li className="" {...props} />,
+                          strong: ({node: _n, ...props}) => <strong className="font-bold text-on-surface" {...props} />,
+                          h1: ({node: _n, ...props}) => <h1 className="text-base font-bold mb-2 mt-4 text-on-surface" {...props} />,
+                          h2: ({node: _n, ...props}) => <h2 className="text-sm font-bold mb-2 mt-3 text-on-surface" {...props} />,
+                          h3: ({node: _n, ...props}) => <h3 className="text-sm font-semibold mb-2 mt-3 text-on-surface" {...props} />,
+                          a: ({node: _n, ...props}) => <a className="text-primary hover:underline" {...props} />,
+                          code: ({node: _n, className, children, ...props}) => {
                             const match = /language-(\w+)/.exec(className || '')
                             return !match ? (
                               <code className="bg-surface-variant px-1.5 py-0.5 rounded text-xs font-mono" {...props}>
@@ -313,7 +313,7 @@ export default function AiChatPage() {
         {/* Typing indicator */}
         {sending && (
           <div className="flex justify-start">
-            <div className="rounded-2xl rounded-tl-sm bg-blue-50 px-4 py-3">
+            <div className="rounded-2xl rounded-tl-sm bg-primary/5 px-4 py-3">
               <div className="flex gap-1">
                 {[0, 1, 2].map((i) => (
                   <span

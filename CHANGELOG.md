@@ -1,5 +1,20 @@
 # Changelog
 
+## [Phase 11 — Polish, Testing & Launch] — 2026-06-09
+
+### Added
+- Bulk Employee Import (`/hr-admin/bulk-import`) — HR Admins upload a CSV to invite multiple employees at once; client-side CSV parsing, per-row validation with error highlights, sequential import with live status icons, downloadable template
+- Playwright E2E test suite (`e2e/`) — auth, leave, attendance, AI chat (all 6 tool-calling flows + prompt injection guard), bulk import; `npm run test:e2e` / `test:e2e:ui`
+- `playwright.config.ts` — Chrome, Firefox, Safari, mobile Chrome; `webServer` auto-starts dev server; `E2E_BASE_URL` env var for staging runs
+- CSP and security response headers — `public/_headers` (Netlify) and `vercel.json` (Vercel): `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`
+- `docs/training/hr-admin-training-guide.md` — HR Admin + Super Admin training guide covering all modules and production ops checklist
+- 28 new Vitest unit tests for `src/lib/bulk-import.ts` (parseCSV, validateRow, buildResults, importRow)
+
+### Changed
+- Vercel rewrite rule updated to `/myhr/` base path (was catching `/` incorrectly)
+- `vercel.json` CSP header added; asset cache path corrected to `/myhr/assets/`
+- Accessibility: `aria-label` added to TopBar avatar button (`aria-expanded`, `aria-haspopup`), sign-out `role="menuitem"`, Sidebar nav `aria-label="Main navigation"`, BottomNav `aria-label="Mobile navigation"` + per-link `aria-label`
+
 ## [Phase 10 — AI Transactional Assistant] — 2026-06-08
 
 ### Added

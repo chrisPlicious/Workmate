@@ -37,30 +37,37 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
-      <div className="w-full max-w-sm">
+    <div className="flex min-h-screen items-center justify-center px-4 py-12 relative overflow-hidden">
+      {/* Decorative background blur elements */}
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
+      <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-secondary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
+      
+      <div className="w-full max-w-sm relative z-10">
         {/* Card */}
-        <div className="rounded-2xl bg-white border border-outline-variant px-8 py-10 shadow-sm">
+        <div className="rounded-[2rem] glass-panel px-8 py-10 shadow-2xl border border-white/60 relative overflow-hidden">
+          {/* Subtle light reflection overlay */}
+          <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/40 to-transparent pointer-events-none rounded-t-[2rem]"></div>
+
           {/* Brand */}
-          <div className="mb-8 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary shadow-sm">
-              <span className="material-symbols-outlined text-white" style={{ fontSize: 28 }}>
+          <div className="mb-8 flex flex-col items-center text-center relative z-10">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
+              <span className="material-symbols-outlined text-white" style={{ fontSize: 32 }}>
                 assured_workload
               </span>
             </div>
-            <h1 className="text-xl font-bold text-on-surface">MyHR</h1>
-            <p className="mt-1 text-sm text-on-surface-variant">Enterprise Human Resources</p>
+            <h1 className="text-2xl font-bold text-on-surface font-display tracking-tight">MyHR</h1>
+            <p className="mt-1 text-sm text-primary font-medium">Enterprise Human Resources</p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
             {/* Email */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-on-surface-variant">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 Work Email
               </label>
               <div className="relative">
-                <span className="material-symbols-outlined icon-sm absolute left-3 top-1/2 -translate-y-1/2 text-outline">
+                <span className="material-symbols-outlined icon-sm absolute left-3.5 top-1/2 -translate-y-1/2 text-primary">
                   mail
                 </span>
                 <input
@@ -70,7 +77,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-low py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
+                  className="w-full rounded-xl border border-white/40 bg-white/50 backdrop-blur-sm py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all duration-300"
                 />
               </div>
             </div>
@@ -78,16 +85,16 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-medium text-on-surface-variant">Password</label>
+                <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Password</label>
                 <button
                   type="button"
-                  className="text-xs font-medium text-primary hover:text-primary-700 transition-colors"
+                  className="text-xs font-bold text-primary hover:text-primary-700 transition-colors"
                 >
-                  Forgot password?
+                  Forgot?
                 </button>
               </div>
               <div className="relative">
-                <span className="material-symbols-outlined icon-sm absolute left-3 top-1/2 -translate-y-1/2 text-outline">
+                <span className="material-symbols-outlined icon-sm absolute left-3.5 top-1/2 -translate-y-1/2 text-primary">
                   lock
                 </span>
                 <input
@@ -97,16 +104,16 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-outline-variant bg-surface-low py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
+                  className="w-full rounded-xl border border-white/40 bg-white/50 backdrop-blur-sm py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all duration-300"
                 />
               </div>
             </div>
 
             {/* Error */}
             {error && (
-              <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3 py-2.5">
-                <span className="material-symbols-outlined icon-sm text-red-500">error</span>
-                <p className="text-xs text-red-700">{error}</p>
+              <div className="flex items-center gap-2 rounded-xl bg-error/10 border border-error/20 px-4 py-3">
+                <span className="material-symbols-outlined icon-sm text-error">error</span>
+                <p className="text-xs text-error font-medium">{error}</p>
               </div>
             )}
 
@@ -114,7 +121,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 transition-colors"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-secondary py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:opacity-60 disabled:hover:translate-y-0 transition-all duration-300 cursor-pointer"
             >
               {loading ? (
                 <span className="material-symbols-outlined icon-sm animate-spin">
@@ -130,15 +137,15 @@ export default function LoginPage() {
           </form>
 
           {/* Legal */}
-          <p className="mt-6 text-center text-[11px] text-on-surface-variant">
+          <p className="mt-8 text-center text-[10px] text-on-surface-variant font-medium relative z-10">
             By signing in, you agree to our{' '}
-            <span className="text-primary cursor-pointer hover:underline">Terms of Service</span>{' '}
+            <span className="text-primary font-bold cursor-pointer hover:underline">Terms of Service</span>{' '}
             and{' '}
-            <span className="text-primary cursor-pointer hover:underline">Privacy Policy</span>.
+            <span className="text-primary font-bold cursor-pointer hover:underline">Privacy Policy</span>.
           </p>
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-outline">
+        <p className="mt-6 text-center text-[11px] text-outline font-medium">
           © {new Date().getFullYear()} MyHR — {ROLE_LABELS.employee} Portal
         </p>
       </div>

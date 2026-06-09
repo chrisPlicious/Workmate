@@ -5,7 +5,7 @@ import { getMyTodayLog, getMyAttendanceHistory, getCompanySettings } from '@/lib
 import { getMyBalances, getMyLeaveRequests } from '@/lib/leave'
 import { getMyOnboardingProgress } from '@/lib/onboarding'
 import type { AttendanceLog, LeaveBalanceWithType, LeaveRequestWithRelations, OnboardingProgressWithTask } from '@/types'
-import type { CompanySettings } from '@/lib/attendance'
+import type { CompanySettings } from '@/types'
 
 function QuickActionCard({
   icon,
@@ -162,7 +162,7 @@ export default function EmployeeDashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Today's Attendance */}
-        <div className="rounded-xl border border-outline-variant bg-white p-4">
+        <div className="glass-panel rounded-2xl p-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-on-surface">Today's Attendance</h3>
             <button
@@ -213,7 +213,7 @@ export default function EmployeeDashboardPage() {
         </div>
 
         {/* Leave Balances */}
-        <div className="rounded-xl border border-outline-variant bg-white p-4">
+        <div className="glass-panel rounded-2xl p-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-on-surface">Leave Balances</h3>
             <button
@@ -264,7 +264,7 @@ export default function EmployeeDashboardPage() {
               {recentLeave.map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-xs">
                   <span className="text-on-surface truncate max-w-[120px]">
-                    {r.leave_types?.name} · {fmtDate(r.start_date)}
+                    {r.leave_type?.name} · {fmtDate(r.start_date)}
                   </span>
                   <span className={`rounded-full border px-2 py-0.5 text-xs font-medium capitalize ${LEAVE_STATUS_COLOR[r.status] ?? ''}`}>
                     {r.status}
@@ -277,7 +277,7 @@ export default function EmployeeDashboardPage() {
 
         {/* Onboarding Progress */}
         {!obComplete && (
-          <div className="rounded-xl border border-outline-variant bg-white p-4">
+          <div className="glass-panel rounded-2xl p-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-on-surface">Onboarding</h3>
               <button
@@ -330,7 +330,7 @@ export default function EmployeeDashboardPage() {
 
         {/* If onboarding complete, show a completion card */}
         {obComplete && !loading && obTotal > 0 && (
-          <div className="rounded-xl border border-success/30 bg-success/5 p-4 flex flex-col items-center justify-center text-center">
+          <div className="glass-panel border-success/30 bg-success/5 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
             <span className="material-symbols-outlined text-success mb-2" style={{ fontSize: 32 }}>
               task_alt
             </span>

@@ -18,9 +18,9 @@ const LABEL_OPTIONS: { value: KnowledgeDocumentLabel; label: string }[] = [
 ]
 
 const LABEL_COLORS: Record<KnowledgeDocumentLabel, string> = {
-  policy: 'bg-blue-100 text-blue-700',
+  policy: 'bg-primary/10 text-primary',
   onboarding: 'bg-green-100 text-green-700',
-  handbook: 'bg-purple-100 text-purple-700',
+  handbook: 'bg-secondary/10 text-secondary',
   benefits: 'bg-amber-100 text-amber-700',
 }
 

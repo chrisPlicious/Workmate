@@ -34,12 +34,13 @@ export default function BottomNav() {
   const items = getNavItems(user.role)
 
   return (
-    <nav className="flex h-16 shrink-0 items-center border-t border-outline-variant bg-white px-1 safe-area-pb">
+    <nav aria-label="Mobile navigation" className="flex h-16 shrink-0 items-center border-t border-outline-variant bg-white px-1 safe-area-pb">
       {items.map((item) => (
         <NavLink
           key={item.label}
           to={item.to}
           end={item.to === '/'}
+          aria-label={item.label}
           className={({ isActive }) =>
             [
               'flex flex-1 flex-col items-center justify-center gap-0.5 py-1 rounded-lg transition-colors',

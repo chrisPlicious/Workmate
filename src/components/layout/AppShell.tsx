@@ -8,7 +8,7 @@ import { NotificationsProvider } from '@/contexts/NotificationsContext'
 export default function AppShell() {
   return (
     <NotificationsProvider>
-    <div className="flex h-screen overflow-hidden bg-surface">
+    <div className="flex h-screen overflow-hidden bg-transparent">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex">
         <Sidebar />
