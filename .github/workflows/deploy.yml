@@ -1,24 +1,64 @@
 name: Deploy MyHR
+
 on:
   workflow_run:
     workflows: [CI]
     branches: [main]
     types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy-myhr
+  cancel-in-progress: false
+
+env:
+  DOCKER_BUILDKIT: "1"
+  COMPOSE_DOCKER_CLI_BUILD: "1"
+
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: [self-hosted, Linux]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
+      - name: Save rollback image
+        run: docker tag myhr-app:latest myhr-app:rollback 2>/dev/null || true
+
       - name: Build & start container
         working-directory: deploy
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: docker compose up -d --build
+
+      - name: Health check
+        id: health_check
         run: |
-          docker compose up -d --build
-          docker image prune -f
-      - name: Verify container running
+          echo "── Waiting for /myhr/ (up to 60s) ──"
+          for i in $(seq 1 12); do
+            if curl -sf http://localhost:8093/myhr/; then
+              echo "Health OK"
+              exit 0
+            fi
+            echo "Waiting... ($i/12)"
+            sleep 5
+          done
+          echo "FATAL: health check timed out"
+          docker logs myhr-app --tail=50
+          exit 1
+
+      - name: Rollback on failure
+        if: failure() && steps.health_check.outcome == 'failure'
+        working-directory: deploy
         run: |
-          docker inspect --format='{{.State.Status}}' myhr-app | grep -q running
-          docker inspect --format='{{.State.Health.Status}}' myhr-app | grep -qE 'healthy|starting'
+          echo "── Rolling back to previous image ──"
+          docker compose down
+          docker tag myhr-app:rollback myhr-app:latest 2>/dev/null \
+            && docker compose up -d --no-build \
+            || echo "No rollback image — manual intervention required"
+
+      - name: Cleanup
+        if: always()
+        run: docker image prune -f
