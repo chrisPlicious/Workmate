@@ -1,0 +1,223 @@
+// ai-confirm-action — Execute a confirmed AI-proposed HR action
+// Auth: all authenticated users
+// Requires: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+const AUDIT_ACTION_MAP: Record<string, string> = {
+  submit_leave_request: 'leave_request_created',
+  cancel_leave_request: 'leave_request_cancelled',
+  clock_in: 'attendance_clocked_in',
+  clock_out: 'attendance_clocked_out',
+  approve_leave: 'leave_request_approved',
+  reject_leave: 'leave_request_rejected',
+}
+
+const ENTITY_TYPE_MAP: Record<string, string> = {
+  submit_leave_request: 'leave_requests',
+  cancel_leave_request: 'leave_requests',
+  clock_in: 'attendance_logs',
+  clock_out: 'attendance_logs',
+  approve_leave: 'leave_requests',
+  reject_leave: 'leave_requests',
+}
+
+const MANAGER_ACTIONS = new Set(['approve_leave', 'reject_leave'])
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+
+  const supabaseAdmin = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    { auth: { persistSession: false } },
+  )
+
+  // Auth
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
+  const token = authHeader.replace('Bearer ', '')
+  const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token)
+  if (authErr || !user) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
+  const { data: profile } = await supabaseAdmin
+    .from('users')
+    .select('id, full_name, role')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile) {
+    return new Response(JSON.stringify({ error: 'User profile not found' }), {
+      status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
+  const body = await req.json()
+  const { action_type, args, idempotency_key } = body as {
+    action_type: string
+    args: Record<string, unknown>
+    idempotency_key: string
+  }
+
+  if (!action_type || !idempotency_key || !AUDIT_ACTION_MAP[action_type]) {
+    return new Response(JSON.stringify({ error: 'Invalid action_type or missing idempotency_key' }), {
+      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
+  // Role guard: manager-only actions
+  const isManagerOrAbove = ['manager', 'hr_admin', 'super_admin'].includes(profile.role)
+  if (MANAGER_ACTIONS.has(action_type) && !isManagerOrAbove) {
+    return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
+      status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
+  // Idempotency check: look for existing audit log with this key
+  const { data: existingLog } = await supabaseAdmin
+    .from('audit_logs')
+    .select('id, entity_id')
+    .eq('actor_id', profile.id)
+    .eq('source', 'ai_assistant')
+    .contains('before', { idempotency_key })
+    .maybeSingle()
+
+  if (existingLog) {
+    return new Response(
+      JSON.stringify({ success: true, message: 'Action already completed.', entity_id: existingLog.entity_id }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    )
+  }
+
+  // User-level client for RPC calls (preserves auth.uid() context in DB functions)
+  const supabaseUser = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+    {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    },
+  )
+
+  let entityId: string | null = null
+  let resultMessage = ''
+
+  // Execute action
+  switch (action_type) {
+    case 'submit_leave_request': {
+      const { data, error } = await supabaseUser.rpc('submit_leave_request', {
+        p_leave_type_id: args.leave_type_id,
+        p_start_date: args.start_date,
+        p_end_date: args.end_date,
+        p_is_half_day: args.is_half_day ?? false,
+        p_reason: args.reason ?? null,
+        p_attachment_url: null,
+      })
+      if (error) throw new Error(error.message)
+      entityId = data as string
+      resultMessage = `Your ${args.leave_type_name} request (${args.start_date} to ${args.end_date}) has been submitted. Your manager will be notified.`
+      break
+    }
+
+    case 'cancel_leave_request': {
+      const { error } = await supabaseUser.rpc('cancel_leave_request', {
+        p_request_id: args.leave_request_id,
+      })
+      if (error) throw new Error(error.message)
+      entityId = args.leave_request_id as string
+      resultMessage = `Your leave request (${args.leave_summary}) has been cancelled.`
+      break
+    }
+
+    case 'clock_in': {
+      const { data, error } = await supabaseUser.rpc('clock_in', {
+        p_location_lat: null,
+        p_location_lng: null,
+      })
+      if (error) throw new Error(error.message)
+      entityId = data as string
+      const now = new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' })
+      resultMessage = `You've been clocked in at ${now}.`
+      break
+    }
+
+    case 'clock_out': {
+      const { error } = await supabaseUser.rpc('clock_out')
+      if (error) throw new Error(error.message)
+      const now = new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' })
+      resultMessage = `You've been clocked out at ${now}. Have a great rest of your day!`
+      break
+    }
+
+    case 'approve_leave': {
+      const { error } = await supabaseUser.rpc('approve_leave_request', {
+        p_request_id: args.leave_request_id,
+        p_comment: args.comment ?? null,
+      })
+      if (error) throw new Error(error.message)
+      entityId = args.leave_request_id as string
+      resultMessage = `${args.employee_name}'s leave request (${args.leave_summary}) has been approved. They will be notified.`
+      break
+    }
+
+    case 'reject_leave': {
+      const { error } = await supabaseUser.rpc('reject_leave_request', {
+        p_request_id: args.leave_request_id,
+        p_comment: args.comment ?? null,
+      })
+      if (error) throw new Error(error.message)
+      entityId = args.leave_request_id as string
+      resultMessage = `${args.employee_name}'s leave request (${args.leave_summary}) has been rejected. They will be notified.`
+      break
+    }
+
+    default:
+      return new Response(JSON.stringify({ error: 'Unknown action type' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+  }
+
+  // Write audit log (includes idempotency_key in before for dedup)
+  await supabaseAdmin.from('audit_logs').insert({
+    actor_id: profile.id,
+    action: AUDIT_ACTION_MAP[action_type],
+    entity_type: ENTITY_TYPE_MAP[action_type],
+    entity_id: entityId,
+    before: { idempotency_key },
+    after: { action_type, args, result_message: resultMessage },
+    source: 'ai_assistant',
+    ip: req.headers.get('x-forwarded-for') ?? null,
+  })
+
+  return new Response(
+    JSON.stringify({ success: true, message: resultMessage, entity_id: entityId }),
+    { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+  )
+
+  } catch (err) {
+    console.error('ai-confirm-action error:', err)
+    const msg = err instanceof Error ? err.message : 'Internal server error'
+    return new Response(
+      JSON.stringify({ error: msg }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    )
+  }
+})

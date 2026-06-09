@@ -1,0 +1,24 @@
+name: Deploy MyHR
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: [self-hosted, vm-newgenai-ubun2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & start container
+        working-directory: deploy
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          docker compose up -d --build
+          docker image prune -f
+      - name: Verify container running
+        run: |
+          docker inspect --format='{{.State.Status}}' myhr-app | grep -q running
+          docker inspect --format='{{.State.Health.Status}}' myhr-app | grep -qE 'healthy|starting'

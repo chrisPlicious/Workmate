@@ -1,0 +1,13 @@
+services:
+  myhr-app:
+    build:
+      context: ..
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        VITE_APP_URL: https://ai.n-pax.com/myhr
+    image: myhr-app:latest
+    container_name: myhr-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8093:80"
