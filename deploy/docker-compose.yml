@@ -9,7 +9,5 @@ services:
     image: myhr-app:latest
     container_name: myhr-app
     restart: unless-stopped
-    networks: [ proxy_net ]   # external proxy network — confirm real name during VM discovery
-networks:
-  proxy_net:
-    external: true
+    ports:
+      - "127.0.0.1:8093:80"

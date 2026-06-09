@@ -7,7 +7,7 @@ on:
 jobs:
   deploy:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: [self-hosted, myhr-vm]
+    runs-on: [self-hosted, vm-newgenai-ubun2]
     steps:
       - uses: actions/checkout@v4
       - name: Build & start container
