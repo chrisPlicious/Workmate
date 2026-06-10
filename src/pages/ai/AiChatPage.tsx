@@ -35,7 +35,7 @@ export default function AiChatPage() {
   const [error, setError] = useState<string | null>(null)
   const [rateLimitRemaining, setRateLimitRemaining] = useState<number | null>(null)
   const [loadingHistory, setLoadingHistory] = useState(true)
-  const [pendingAction, setPendingAction] = useState<ProposedAction | null>(null)
+  const [pendingActions, setPendingActions] = useState<ProposedAction[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -45,7 +45,7 @@ export default function AiChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, sending, pendingAction])
+  }, [messages, sending, pendingActions])
 
   async function loadHistory() {
     setLoadingHistory(true)
@@ -73,9 +73,9 @@ export default function AiChatPage() {
     const trimmed = text.trim()
     if (!trimmed || sending) return
 
-    // Implicitly cancel any pending action if user sends a new message
-    if (pendingAction) {
-      setPendingAction(null)
+    // Implicitly cancel any pending actions if user sends a new message
+    if (pendingActions.length > 0) {
+      setPendingActions([])
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', content: 'Previous action cancelled. How can I help you?', created_at: new Date().toISOString() },
@@ -108,8 +108,8 @@ export default function AiChatPage() {
       }
       setMessages((prev) => [...prev, assistantMsg])
 
-      if (result.proposed_action) {
-        setPendingAction(result.proposed_action)
+      if (result.proposed_actions?.length) {
+        setPendingActions(result.proposed_actions)
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Something went wrong.'
@@ -122,36 +122,39 @@ export default function AiChatPage() {
   }
 
   async function handleConfirm() {
-    if (!pendingAction || confirming) return
+    if (!pendingActions.length || confirming) return
     setConfirming(true)
     setError(null)
 
-    try {
-      const result = await confirmAction({
-        action_type: pendingAction.action_type,
-        args: pendingAction.args,
-        idempotency_key: pendingAction.idempotency_key,
-      })
-      setPendingAction(null)
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: `✅ ${result.message}`,
-          created_at: new Date().toISOString(),
-        },
-      ])
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Action failed.'
-      setError(msg)
-      // Keep pending action so user can retry after understanding the error
-    } finally {
-      setConfirming(false)
+    const results: Array<{ success: boolean; message: string }> = []
+    for (const action of pendingActions) {
+      try {
+        const result = await confirmAction({
+          action_type: action.action_type,
+          args: action.args,
+          idempotency_key: action.idempotency_key,
+        })
+        results.push({ success: true, message: result.message })
+      } catch (err) {
+        results.push({ success: false, message: err instanceof Error ? err.message : 'Action failed.' })
+      }
     }
+
+    setPendingActions([])
+    const lines = results.map((r) => `${r.success ? '✅' : '❌'} ${r.message}`).join('\n')
+    setMessages((prev) => [
+      ...prev,
+      { role: 'assistant', content: lines, created_at: new Date().toISOString() },
+    ])
+    const failed = results.filter((r) => !r.success)
+    if (failed.length > 0) {
+      setError(`${failed.length} action(s) failed. See details above.`)
+    }
+    setConfirming(false)
   }
 
   function handleCancel() {
-    setPendingAction(null)
+    setPendingActions([])
     setMessages((prev) => [
       ...prev,
       { role: 'assistant', content: 'Action cancelled. Is there anything else I can help you with?', created_at: new Date().toISOString() },
@@ -170,7 +173,7 @@ export default function AiChatPage() {
     setConversationId(undefined)
     setError(null)
     setRateLimitRemaining(null)
-    setPendingAction(null)
+    setPendingActions([])
     inputRef.current?.focus()
   }
 
@@ -328,14 +331,27 @@ export default function AiChatPage() {
         )}
 
         {/* Action confirmation card */}
-        {pendingAction && !sending && (
+        {pendingActions.length > 0 && !sending && (
           <div className="flex justify-start">
             <div className="max-w-[90%] w-full rounded-2xl rounded-tl-sm border border-amber-200 bg-amber-50 p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-amber-600 text-base">pending_actions</span>
-                <p className="text-sm font-semibold text-amber-900">Confirm Action</p>
+                <p className="text-sm font-semibold text-amber-900">
+                  {pendingActions.length === 1 ? 'Confirm Action' : `Confirm ${pendingActions.length} Actions`}
+                </p>
               </div>
-              <p className="text-sm text-amber-800 leading-relaxed">{pendingAction.summary}</p>
+              {pendingActions.length === 1 ? (
+                <p className="text-sm text-amber-800 leading-relaxed">{pendingActions[0].summary}</p>
+              ) : (
+                <ol className="space-y-1.5 list-none">
+                  {pendingActions.map((a, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
+                      <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold mt-0.5">{i + 1}</span>
+                      <span className="leading-relaxed">{a.summary}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
               <div className="flex gap-2">
                 <button
                   onClick={handleConfirm}
@@ -347,7 +363,7 @@ export default function AiChatPage() {
                   ) : (
                     <span className="material-symbols-outlined text-sm">check_circle</span>
                   )}
-                  {confirming ? 'Processing…' : 'Confirm'}
+                  {confirming ? 'Processing…' : pendingActions.length === 1 ? 'Confirm' : 'Confirm All'}
                 </button>
                 <button
                   onClick={handleCancel}

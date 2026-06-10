@@ -16,6 +16,8 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -37,83 +39,156 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12 relative overflow-hidden">
-      {/* Decorative background blur elements */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
-      <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-secondary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
-      
-      <div className="w-full max-w-sm relative z-10">
-        {/* Card */}
-        <div className="rounded-[2rem] glass-panel px-8 py-10 shadow-2xl border border-white/60 relative overflow-hidden">
-          {/* Subtle light reflection overlay */}
-          <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/40 to-transparent pointer-events-none rounded-t-[2rem]"></div>
+    <div className="flex min-h-screen">
 
-          {/* Brand */}
-          <div className="mb-8 flex flex-col items-center text-center relative z-10">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
-              <span className="material-symbols-outlined text-white" style={{ fontSize: 32 }}>
+      {/* ── Left panel: image ── */}
+      <div className="relative hidden lg:block lg:w-1/2 xl:w-3/5 overflow-hidden">
+        <img
+          src={`${import.meta.env.BASE_URL}login.png`}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-center"
+          draggable={false}
+        />
+        {/* Gradient overlay: top dark for logo, bottom heavy for card */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/65 pointer-events-none" />
+
+        {/* Brand mark — top left */}
+        <div className="absolute top-8 left-8 z-10 flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 border border-white/25">
+            <span className="material-symbols-outlined text-white" style={{ fontSize: 18 }}>
+              assured_workload
+            </span>
+          </div>
+          <span className="font-display text-lg font-bold tracking-tight text-white">MyHR</span>
+        </div>
+
+        {/* Trust card — bottom left */}
+        <div className="absolute bottom-10 left-8 right-8 z-10">
+          <div className="rounded-2xl bg-black/30 border border-white/15 px-6 py-5">
+            <p className="font-display text-lg font-semibold leading-snug text-white">
+              Your team, organized.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-white/70">
+              Attendance, leave, onboarding, and AI-powered HR — all in one place.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              {[
+                { icon: 'schedule', label: 'Attendance' },
+                { icon: 'event_available', label: 'Leave' },
+                { icon: 'auto_awesome', label: 'AI Assistant' },
+              ].map(({ icon, label }) => (
+                <span key={label} className="flex items-center gap-1.5 text-xs font-medium text-white/60">
+                  <span className="material-symbols-outlined text-white/50" style={{ fontSize: 13 }}>
+                    {icon}
+                  </span>
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Right panel: form ── */}
+      <div className="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12 sm:px-10 lg:px-14">
+        <div className="w-full max-w-sm login-panel-in">
+
+          {/* Mobile logo (hidden on lg+) */}
+          <div className="mb-6 flex items-center gap-2.5 lg:hidden">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-md shadow-primary/20">
+              <span className="material-symbols-outlined text-white" style={{ fontSize: 18 }}>
                 assured_workload
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-on-surface font-display tracking-tight">MyHR</h1>
-            <p className="mt-1 text-sm text-primary font-medium">Enterprise Human Resources</p>
+            <span className="font-display text-lg font-bold tracking-tight text-on-surface">MyHR</span>
+          </div>
+
+          {/* Heading */}
+          <div className="mb-8">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface" style={{ textWrap: 'balance' } as React.CSSProperties}>
+              Welcome back
+            </h1>
+            <p className="mt-1.5 text-sm text-on-surface-variant">
+              Sign in to your account to continue.
+            </p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+          <form onSubmit={handleSubmit} className="space-y-4">
+
             {/* Email */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-on-surface">
                 Work Email
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined icon-sm absolute left-3.5 top-1/2 -translate-y-1/2 text-primary">
-                  mail
-                </span>
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="w-full rounded-xl border border-white/40 bg-white/50 backdrop-blur-sm py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all duration-300"
-                />
-              </div>
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.com"
+                className="w-full rounded-xl border border-outline-variant bg-white px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-150"
+              />
             </div>
 
             {/* Password */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Password</label>
+                <label htmlFor="login-password" className="text-xs font-semibold text-on-surface">
+                  Password
+                </label>
                 <button
                   type="button"
-                  className="text-xs font-bold text-primary hover:text-primary-700 transition-colors"
+                  className="text-xs font-medium text-primary hover:text-primary-600 transition-colors"
                 >
-                  Forgot?
+                  Forgot password?
                 </button>
               </div>
               <div className="relative">
-                <span className="material-symbols-outlined icon-sm absolute left-3.5 top-1/2 -translate-y-1/2 text-primary">
-                  lock
-                </span>
                 <input
-                  type="password"
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/40 bg-white/50 backdrop-blur-sm py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all duration-300"
+                  className="w-full rounded-xl border border-outline-variant bg-white px-4 py-3 pr-11 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-150"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors"
+                >
+                  <span className="material-symbols-outlined icon-sm">
+                    {showPassword ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
               </div>
+            </div>
+
+            {/* Remember me */}
+            <div className="flex items-center gap-2.5 pt-0.5">
+              <input
+                id="login-remember"
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 cursor-pointer rounded border-outline-variant accent-primary"
+              />
+              <label htmlFor="login-remember" className="cursor-pointer select-none text-xs text-on-surface-variant">
+                Remember me for 30 days
+              </label>
             </div>
 
             {/* Error */}
             {error && (
-              <div className="flex items-center gap-2 rounded-xl bg-error/10 border border-error/20 px-4 py-3">
+              <div className="flex items-center gap-2 rounded-xl border border-error/20 bg-error/10 px-4 py-3">
                 <span className="material-symbols-outlined icon-sm text-error">error</span>
-                <p className="text-xs text-error font-medium">{error}</p>
+                <p className="text-xs font-medium text-error">{error}</p>
               </div>
             )}
 
@@ -121,34 +196,28 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-secondary py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:opacity-60 disabled:hover:translate-y-0 transition-all duration-300 cursor-pointer"
+              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
-                <span className="material-symbols-outlined icon-sm animate-spin">
-                  progress_activity
-                </span>
+                <span className="material-symbols-outlined icon-sm animate-spin">progress_activity</span>
               ) : (
-                <>
-                  Sign in
-                  <span className="material-symbols-outlined icon-sm">arrow_forward</span>
-                </>
+                'Sign in'
               )}
             </button>
           </form>
 
-          {/* Legal */}
-          <p className="mt-8 text-center text-[10px] text-on-surface-variant font-medium relative z-10">
-            By signing in, you agree to our{' '}
-            <span className="text-primary font-bold cursor-pointer hover:underline">Terms of Service</span>{' '}
-            and{' '}
-            <span className="text-primary font-bold cursor-pointer hover:underline">Privacy Policy</span>.
+          {/* Footer links */}
+          <p className="mt-8 text-center text-xs text-on-surface-variant">
+            Need access?{' '}
+            <span className="font-medium text-primary">Contact your HR administrator.</span>
+          </p>
+
+          <p className="mt-5 text-center text-[11px] text-outline">
+            © {new Date().getFullYear()} MyHR · {ROLE_LABELS.employee} Portal
           </p>
         </div>
-
-        <p className="mt-6 text-center text-[11px] text-outline font-medium">
-          © {new Date().getFullYear()} MyHR — {ROLE_LABELS.employee} Portal
-        </p>
       </div>
+
     </div>
   )
 }

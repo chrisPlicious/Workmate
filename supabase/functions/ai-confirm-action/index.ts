@@ -16,6 +16,8 @@ const AUDIT_ACTION_MAP: Record<string, string> = {
   clock_out: 'attendance_clocked_out',
   approve_leave: 'leave_request_approved',
   reject_leave: 'leave_request_rejected',
+  submit_leave_request_for_employee: 'leave_request_created_for_employee',
+  allocate_leave_credits: 'leave_credits_allocated',
 }
 
 const ENTITY_TYPE_MAP: Record<string, string> = {
@@ -25,9 +27,12 @@ const ENTITY_TYPE_MAP: Record<string, string> = {
   clock_out: 'attendance_logs',
   approve_leave: 'leave_requests',
   reject_leave: 'leave_requests',
+  submit_leave_request_for_employee: 'leave_requests',
+  allocate_leave_credits: 'leave_balances',
 }
 
 const MANAGER_ACTIONS = new Set(['approve_leave', 'reject_leave'])
+const HR_ADMIN_ACTIONS = new Set(['submit_leave_request_for_employee', 'allocate_leave_credits'])
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -83,9 +88,15 @@ Deno.serve(async (req) => {
     })
   }
 
-  // Role guard: manager-only actions
+  // Role guard
   const isManagerOrAbove = ['manager', 'hr_admin', 'super_admin'].includes(profile.role)
+  const isHrAdminOrAbove = ['hr_admin', 'super_admin'].includes(profile.role)
   if (MANAGER_ACTIONS.has(action_type) && !isManagerOrAbove) {
+    return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
+      status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+  if (HR_ADMIN_ACTIONS.has(action_type) && !isHrAdminOrAbove) {
     return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
       status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
@@ -186,6 +197,43 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message)
       entityId = args.leave_request_id as string
       resultMessage = `${args.employee_name}'s leave request (${args.leave_summary}) has been rejected. They will be notified.`
+      break
+    }
+
+    case 'submit_leave_request_for_employee': {
+      const { data, error } = await supabaseUser.rpc('submit_leave_request_for_employee', {
+        p_target_user_id: args.target_employee_id,
+        p_leave_type_id: args.leave_type_id,
+        p_start_date: args.start_date,
+        p_end_date: args.end_date,
+        p_is_half_day: args.is_half_day ?? false,
+        p_reason: args.reason ?? null,
+        p_attachment_url: null,
+      })
+      if (error) throw new Error(error.message)
+      entityId = data as string
+      const half = args.is_half_day ? ' (half-day)' : ''
+      resultMessage = `${args.leave_type_name} leave filed for ${args.target_employee_name} from ${args.start_date} to ${args.end_date}${half}. The request has been submitted for approval.`
+      break
+    }
+
+    case 'allocate_leave_credits': {
+      const { data, error } = await supabaseAdmin
+        .from('leave_balances')
+        .upsert(
+          {
+            user_id: args.target_employee_id,
+            leave_type_id: args.leave_type_id,
+            year: args.year,
+            entitled_hours: args.entitled_hours,
+          },
+          { onConflict: 'user_id,leave_type_id,year', ignoreDuplicates: false },
+        )
+        .select('id')
+        .single()
+      if (error) throw new Error(error.message)
+      entityId = (data as { id: string } | null)?.id ?? null
+      resultMessage = `${args.entitled_hours}h of ${args.leave_type_name} allocated to ${args.target_employee_name} for ${args.year}.`
       break
     }
 

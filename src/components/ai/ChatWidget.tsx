@@ -33,7 +33,7 @@ function ChatWidgetInner() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [pendingAction, setPendingAction] = useState<ProposedAction | null>(null)
+  const [pendingActions, setPendingActions] = useState<ProposedAction[]>([])
   const [error, setError] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -55,7 +55,7 @@ function ChatWidgetInner() {
     if (open) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [messages, sending, pendingAction, open])
+  }, [messages, sending, pendingActions, open])
 
   useEffect(() => {
     if (open) {
@@ -73,8 +73,8 @@ function ChatWidgetInner() {
     const trimmed = text.trim()
     if (!trimmed || sending) return
 
-    if (pendingAction) {
-      setPendingAction(null)
+    if (pendingActions.length > 0) {
+      setPendingActions([])
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', content: 'Previous action cancelled. How can I help you?', created_at: new Date().toISOString() },
@@ -98,7 +98,7 @@ function ChatWidgetInner() {
           sources: result.sources.length > 0 ? result.sources : undefined,
         },
       ])
-      if (result.proposed_action) setPendingAction(result.proposed_action)
+      if (result.proposed_actions?.length) setPendingActions(result.proposed_actions)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
       setMessages((prev) => prev.slice(0, -1))
@@ -108,29 +108,37 @@ function ChatWidgetInner() {
   }
 
   async function handleConfirm() {
-    if (!pendingAction || confirming) return
+    if (!pendingActions.length || confirming) return
     setConfirming(true)
     setError(null)
-    try {
-      const result = await confirmAction({
-        action_type: pendingAction.action_type,
-        args: pendingAction.args,
-        idempotency_key: pendingAction.idempotency_key,
-      })
-      setPendingAction(null)
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: `✅ ${result.message}`, created_at: new Date().toISOString() },
-      ])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed.')
-    } finally {
-      setConfirming(false)
+
+    const results: Array<{ success: boolean; message: string }> = []
+    for (const action of pendingActions) {
+      try {
+        const result = await confirmAction({
+          action_type: action.action_type,
+          args: action.args,
+          idempotency_key: action.idempotency_key,
+        })
+        results.push({ success: true, message: result.message })
+      } catch (err) {
+        results.push({ success: false, message: err instanceof Error ? err.message : 'Action failed.' })
+      }
     }
+
+    setPendingActions([])
+    const lines = results.map((r) => `${r.success ? '✅' : '❌'} ${r.message}`).join('\n')
+    setMessages((prev) => [
+      ...prev,
+      { role: 'assistant', content: lines, created_at: new Date().toISOString() },
+    ])
+    const failed = results.filter((r) => !r.success)
+    if (failed.length > 0) setError(`${failed.length} action(s) failed. See details above.`)
+    setConfirming(false)
   }
 
   function handleCancel() {
-    setPendingAction(null)
+    setPendingActions([])
     setMessages((prev) => [
       ...prev,
       { role: 'assistant', content: 'Action cancelled. Anything else I can help with?', created_at: new Date().toISOString() },
@@ -248,20 +256,33 @@ function ChatWidgetInner() {
             )}
 
             {/* Confirmation card */}
-            {pendingAction && !sending && (
+            {pendingActions.length > 0 && !sending && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
                 <div className="flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-amber-600 text-sm">pending_actions</span>
-                  <p className="text-xs font-semibold text-amber-900">Confirm Action</p>
+                  <p className="text-xs font-semibold text-amber-900">
+                    {pendingActions.length === 1 ? 'Confirm Action' : `Confirm ${pendingActions.length} Actions`}
+                  </p>
                 </div>
-                <p className="text-[11px] text-amber-800 leading-relaxed">{pendingAction.summary}</p>
+                {pendingActions.length === 1 ? (
+                  <p className="text-[11px] text-amber-800 leading-relaxed">{pendingActions[0].summary}</p>
+                ) : (
+                  <ol className="space-y-1 list-none">
+                    {pendingActions.map((a, i) => (
+                      <li key={i} className="flex items-start gap-1.5 text-[11px] text-amber-800">
+                        <span className="shrink-0 flex h-4 w-4 items-center justify-center rounded-full bg-amber-200 text-amber-900 text-[9px] font-bold mt-0.5">{i + 1}</span>
+                        <span className="leading-relaxed">{a.summary}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 <div className="flex gap-2">
                   <button onClick={handleConfirm} disabled={confirming}
                     className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50 transition-opacity">
                     {confirming
                       ? <span className="material-symbols-outlined animate-spin text-xs">progress_activity</span>
                       : <span className="material-symbols-outlined text-xs">check_circle</span>}
-                    {confirming ? 'Processing…' : 'Confirm'}
+                    {confirming ? 'Processing…' : pendingActions.length === 1 ? 'Confirm' : 'Confirm All'}
                   </button>
                   <button onClick={handleCancel} disabled={confirming}
                     className="rounded-lg border border-outline-variant px-3 py-1.5 text-[11px] text-on-surface-variant hover:bg-surface-low disabled:opacity-50 transition-colors">

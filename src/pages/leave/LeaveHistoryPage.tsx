@@ -5,6 +5,8 @@ import { getMyLeaveRequests, getMyBalances, cancelLeaveRequest } from '@/lib/lea
 import type { LeaveRequestWithRelations, LeaveBalanceWithType } from '@/types'
 import { STATUS_LABELS, STATUS_COLORS } from '@/types'
 
+const HR_ROLES = ['hr_admin', 'super_admin'] as const
+
 function BalanceCard({ balance }: { balance: LeaveBalanceWithType }) {
   const remaining = balance.entitled_hours - balance.used_hours - balance.pending_hours
   return (
@@ -100,13 +102,24 @@ export default function LeaveHistoryPage() {
             {new Date().getFullYear()} — {user?.full_name}
           </p>
         </div>
-        <Link
-          to="/leave/apply"
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors self-start sm:self-auto"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Apply for Leave
-        </Link>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {HR_ROLES.includes(user?.role as typeof HR_ROLES[number]) && (
+            <Link
+              to="/leave/file-for-employee"
+              className="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-white px-4 py-2 text-sm font-medium text-on-surface hover:bg-surface-low transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]">person_add</span>
+              File Leave for Employee
+            </Link>
+          )}
+          <Link
+            to="/leave/apply"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[18px]">add</span>
+            Apply for Leave
+          </Link>
+        </div>
       </div>
 
       {/* Balance cards */}

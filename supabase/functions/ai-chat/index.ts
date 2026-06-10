@@ -62,6 +62,18 @@ interface ProposedAction {
   summary: string
 }
 
+interface AttendanceReportRow {
+  work_date: string
+  clock_in_at: string | null
+  clock_out_at: string | null
+  status: string
+  user: {
+    id: string
+    full_name: string
+    department: { name: string } | null
+  } | null
+}
+
 interface OnboardingProgressRow {
   is_complete: boolean
   completed_at: string | null
@@ -101,11 +113,13 @@ TRANSACTIONAL RULES (non-negotiable):
 AVAILABLE ACTIONS (use tools for these):
 - Employees: submit leave request, cancel a pending leave request, clock in, clock out
 - Managers/HR Admin: also approve or reject team leave requests
+- HR Admin / Super Admin only: file leave on behalf of an employee (submit_leave_request_for_employee), set leave credits for an employee (allocate_leave_credits)
 
 READ-ONLY TOOLS (execute immediately — no confirmation needed):
 - get_my_onboarding_progress: get your own onboarding task list and completion status
 - get_employee_onboarding_progress: get a specific employee's onboarding progress (managers/HR only; use employee_id from the employees list in hr_context)
 - get_all_onboarding_progress: get all employees' onboarding completion overview (HR Admin only)
+- get_attendance_report: get an attendance report for a date range. ALWAYS ask TWO clarifying questions before calling: (1) which employees — specific person(s), or confirm "all" within their scope; (2) date range or a specific date. Role scope is enforced server-side.
 
 READ-ONLY RULES:
 - Answer ONLY from the provided hr_context and policy_context. Never fabricate numbers or policy details.
@@ -115,7 +129,14 @@ READ-ONLY RULES:
 ROLE RULES:
 - Employee: own data only
 - Manager: own data + team pending leave; can approve/reject team leave
-- HR Admin / Super Admin: org-wide aggregates; same transactional access as manager
+- HR Admin / Super Admin: org-wide aggregates; same transactional access as manager; can also file leave for any employee and allocate/update leave credits per employee per leave type per year
+- Attendance report scope: Employee = self only; Manager = direct reports only; HR Admin/Super Admin = all employees.
+
+HR ADMIN LEAVE FILING FLOW:
+When HR asks to file leave for an employee, gather: employee name (resolve to ID from employees list), leave type, start date, end date, is_half_day. Ask for reason if not provided. Then confirm before calling submit_leave_request_for_employee.
+
+LEAVE CREDIT ALLOCATION FLOW:
+When HR asks to allocate/set/update leave credits, gather: employee name (resolve to ID), leave type (resolve to ID from leave types list), year (default current year if not specified), entitled hours. Confirm before calling allocate_leave_credits.
 
 Keep responses concise and professional but approachable.`
 
@@ -187,6 +208,40 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: 'submit_leave_request_for_employee',
+    description: 'File a leave request on behalf of an employee. HR Admin / Super Admin only. Call ONLY when you have target_employee_id, leave_type_id, start_date, end_date, is_half_day, AND the HR admin has confirmed intent.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        target_employee_id: { type: 'string', description: 'UUID of the employee from the employees list in hr_context' },
+        target_employee_name: { type: 'string', description: 'Employee full name for display' },
+        leave_type_id: { type: 'string', description: 'UUID from the available leave types list in hr_context' },
+        leave_type_name: { type: 'string', description: 'Human-readable leave type name' },
+        start_date: { type: 'string', description: 'Start date YYYY-MM-DD' },
+        end_date: { type: 'string', description: 'End date YYYY-MM-DD' },
+        is_half_day: { type: 'boolean', description: 'True for half-day' },
+        reason: { type: 'string', description: 'Reason for leave (optional)' },
+      },
+      required: ['target_employee_id', 'target_employee_name', 'leave_type_id', 'leave_type_name', 'start_date', 'end_date', 'is_half_day'],
+    },
+  },
+  {
+    name: 'allocate_leave_credits',
+    description: 'Set or update the entitled leave hours for an employee for a specific leave type and year. HR Admin / Super Admin only. Call ONLY when you have target_employee_id, leave_type_id, year, entitled_hours, AND the HR admin has confirmed intent.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        target_employee_id: { type: 'string', description: 'UUID of the employee from the employees list in hr_context' },
+        target_employee_name: { type: 'string', description: 'Employee full name for display' },
+        leave_type_id: { type: 'string', description: 'UUID from the available leave types list in hr_context' },
+        leave_type_name: { type: 'string', description: 'Human-readable leave type name' },
+        year: { type: 'number', description: 'Year for the credit allocation (e.g. 2026)' },
+        entitled_hours: { type: 'number', description: 'Total entitled hours to set (e.g. 80 for 10 days)' },
+      },
+      required: ['target_employee_id', 'target_employee_name', 'leave_type_id', 'leave_type_name', 'year', 'entitled_hours'],
+    },
+  },
+  {
     name: 'get_my_onboarding_progress',
     description: 'Get the current user\'s onboarding task list and completion status. Call immediately when user asks about their onboarding progress — no confirmation needed.',
     input_schema: { type: 'object', properties: {}, required: [] },
@@ -208,9 +263,27 @@ const TOOLS: Anthropic.Tool[] = [
     description: 'Get onboarding completion overview for all employees. HR Admin and Super Admin only.',
     input_schema: { type: 'object', properties: {}, required: [] },
   },
+  {
+    name: 'get_attendance_report',
+    description: 'Fetch an attendance report for a date range. Call ONLY after asking: (1) which employees to include, and (2) the date range or specific date. Role scope enforced server-side: Employee = self; Manager = direct reports; HR Admin = all.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        employee_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Array of employee UUIDs. Omit or empty = all within role scope.',
+        },
+        start_date: { type: 'string', description: 'Start date YYYY-MM-DD' },
+        end_date: { type: 'string', description: 'End date YYYY-MM-DD (same as start_date for single day)' },
+        scope_label: { type: 'string', description: 'Human-readable scope, e.g. "All Employees", "AADX Team", "Juan dela Cruz"' },
+      },
+      required: ['start_date', 'end_date', 'scope_label'],
+    },
+  },
 ]
 
-const READ_ONLY_TOOLS = new Set(['get_my_onboarding_progress', 'get_employee_onboarding_progress', 'get_all_onboarding_progress'])
+const READ_ONLY_TOOLS = new Set(['get_my_onboarding_progress', 'get_employee_onboarding_progress', 'get_all_onboarding_progress', 'get_attendance_report'])
 
 async function embedQuery(text: string, apiKey: string): Promise<number[]> {
   const res = await fetch('https://api.voyageai.com/v1/embeddings', {
@@ -239,6 +312,12 @@ function buildActionSummary(name: string, input: Record<string, unknown>): strin
       return `Approve ${input.employee_name}'s leave: ${input.leave_summary}${input.comment ? ` — "${input.comment}"` : ''}`
     case 'reject_leave':
       return `Reject ${input.employee_name}'s leave: ${input.leave_summary} — Reason: "${input.comment}"`
+    case 'submit_leave_request_for_employee': {
+      const half = input.is_half_day ? ' (half-day)' : ''
+      return `File ${input.leave_type_name} for ${input.target_employee_name}: ${input.start_date} to ${input.end_date}${half}${input.reason ? ` — "${input.reason}"` : ''}`
+    }
+    case 'allocate_leave_credits':
+      return `Allocate ${input.entitled_hours}h of ${input.leave_type_name} credits to ${input.target_employee_name} for ${input.year}`
     default:
       return `Execute: ${name}`
   }
@@ -354,6 +433,94 @@ async function executeReadOnlyTool(
         : 0
 
       return `All Employee Onboarding (${employees.length} active employees, avg ${avgPct}% complete):\n\n${rows.join('\n')}`
+    }
+
+    case 'get_attendance_report': {
+      const employeeIds = toolInput.employee_ids as string[] | undefined
+      const startDate = toolInput.start_date as string
+      const endDate = toolInput.end_date as string
+      const scopeLabel = toolInput.scope_label as string
+
+      let targetUserIds: string[] | null = null
+
+      if (userRole === 'employee') {
+        targetUserIds = [userId]
+      } else if (userRole === 'manager') {
+        const { data: teamMembers, error: teamErr } = await supabaseAdmin
+          .from('users')
+          .select('id')
+          .eq('manager_id', userId)
+          .eq('is_active', true)
+
+        if (teamErr) return `Error fetching team: ${teamErr.message}`
+        const teamIds = ((teamMembers ?? []) as { id: string }[]).map((m) => m.id)
+
+        if (employeeIds && employeeIds.length > 0) {
+          targetUserIds = teamIds.filter((id) => employeeIds.includes(id))
+        } else {
+          targetUserIds = teamIds
+        }
+
+        if (targetUserIds.length === 0) return 'No team members found.'
+      } else {
+        // hr_admin / super_admin
+        if (employeeIds && employeeIds.length > 0) {
+          targetUserIds = employeeIds
+        }
+        // null = all employees
+      }
+
+      // eslint-disable-next-line prefer-const
+      let q = supabaseAdmin
+        .from('attendance_logs')
+        .select('work_date, clock_in_at, clock_out_at, status, user:user_id(id, full_name, department:departments!department_id(name))')
+        .gte('work_date', startDate)
+        .lte('work_date', endDate)
+        .order('user_id', { ascending: true })
+        .order('work_date', { ascending: true })
+
+      if (targetUserIds !== null) {
+        q = q.in('user_id', targetUserIds)
+      }
+
+      const { data: logs, error: logsErr } = await q
+      if (logsErr) return `Error fetching attendance: ${logsErr.message}`
+      if (!logs || logs.length === 0) {
+        return `No attendance records found for ${scopeLabel} from ${startDate} to ${endDate}.`
+      }
+
+      const byEmployee = new Map<string, { name: string; dept: string; logs: AttendanceReportRow[] }>()
+      for (const log of (logs as AttendanceReportRow[])) {
+        const empId = log.user?.id ?? 'unknown'
+        const empName = log.user?.full_name ?? 'Unknown'
+        const dept = log.user?.department?.name ?? ''
+        if (!byEmployee.has(empId)) byEmployee.set(empId, { name: empName, dept, logs: [] })
+        byEmployee.get(empId)!.logs.push(log)
+      }
+
+      const lines: string[] = [`Attendance Report: ${scopeLabel} | ${startDate} to ${endDate}`, '']
+      let totalPresent = 0, totalAbsent = 0, totalLate = 0
+
+      for (const [, emp] of byEmployee) {
+        lines.push(`${emp.name}${emp.dept ? ` (${emp.dept})` : ''}:`)
+        for (const log of emp.logs) {
+          const inTime = log.clock_in_at
+            ? new Date(log.clock_in_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' })
+            : null
+          const outTime = log.clock_out_at
+            ? new Date(log.clock_out_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' })
+            : null
+          const statusStr = `${log.status}${inTime ? ` (in: ${inTime}${outTime ? `, out: ${outTime}` : ', not yet clocked out'})` : ''}`
+          lines.push(`  ${log.work_date}: ${statusStr}`)
+          if (log.status === 'present') totalPresent++
+          else if (log.status === 'absent') totalAbsent++
+          else if (log.status === 'late') totalLate++
+        }
+        lines.push('')
+      }
+
+      lines.push(`Summary: ${byEmployee.size} employee(s) | ${totalPresent} present | ${totalAbsent} absent | ${totalLate} late`)
+      return lines.join('\n')
     }
 
     default:
@@ -611,7 +778,7 @@ ${payslipText}`
   }
 
   if (employeeList.length > 0) {
-    hrContext += `\n\nEmployees (use employee_id for get_employee_onboarding_progress):\n` +
+    hrContext += `\n\nEmployees (use employee_id for get_employee_onboarding_progress and target_employee_id for HR leave filing / credit allocation):\n` +
       employeeList.map((e) => `- ${e.full_name} (id: ${e.id})`).join('\n')
   }
 
@@ -673,16 +840,16 @@ ${payslipText}`
   // Extract text and ALL tool_use blocks
   const textBlock = response.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
   const toolUseBlocks = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
-  const firstTransactionalTool = toolUseBlocks.find((b) => !READ_ONLY_TOOLS.has(b.name))
+  const transactionalBlocks = toolUseBlocks.filter((b) => !READ_ONLY_TOOLS.has(b.name))
   const readOnlyBlocks = toolUseBlocks.filter((b) => READ_ONLY_TOOLS.has(b.name))
 
   let reply = textBlock?.text ?? (toolUseBlocks.length > 0
     ? `I've prepared the following action for your confirmation:`
     : 'I encountered an unexpected response format.')
 
-  let proposedAction: ProposedAction | undefined
+  let proposedActions: ProposedAction[] | undefined
 
-  if (readOnlyBlocks.length > 0 && !firstTransactionalTool) {
+  if (readOnlyBlocks.length > 0 && transactionalBlocks.length === 0) {
     // All tool calls are read-only — execute all in parallel, provide all results
     const toolResults = await Promise.all(
       readOnlyBlocks.map(async (block) => {
@@ -713,15 +880,14 @@ ${payslipText}`
 
     const textBlock2 = response2.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
     reply = textBlock2?.text ?? toolResults.map((r) => r.content).join('\n\n')
-  } else if (firstTransactionalTool) {
-    // Transactional tool: require user confirmation
-    const idempotencyKey = crypto.randomUUID()
-    proposedAction = {
-      action_type: firstTransactionalTool.name,
-      args: firstTransactionalTool.input as Record<string, unknown>,
-      idempotency_key: idempotencyKey,
-      summary: buildActionSummary(firstTransactionalTool.name, firstTransactionalTool.input as Record<string, unknown>),
-    }
+  } else if (transactionalBlocks.length > 0) {
+    // One or more transactional tools — propose ALL for user confirmation
+    proposedActions = transactionalBlocks.map((block) => ({
+      action_type: block.name,
+      args: block.input as Record<string, unknown>,
+      idempotency_key: crypto.randomUUID(),
+      summary: buildActionSummary(block.name, block.input as Record<string, unknown>),
+    }))
   }
 
   const now = new Date().toISOString()
@@ -753,7 +919,7 @@ ${payslipText}`
       conversation_id: convId,
       sources,
       rate_limit_remaining: dailyLimit - userMsgCount - 1,
-      ...(proposedAction ? { proposed_action: proposedAction } : {}),
+      ...(proposedActions?.length ? { proposed_actions: proposedActions } : {}),
     }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
   )

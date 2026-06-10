@@ -43,9 +43,12 @@ export async function updateLeaveType(
 
 export async function getMyBalances(year?: number): Promise<LeaveBalanceWithType[]> {
   const y = year ?? new Date().getFullYear()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
   const { data, error } = await supabase
     .from('leave_balances')
     .select('*, leave_type:leave_types(id,name,is_paid)')
+    .eq('user_id', user.id)
     .eq('year', y)
     .order('leave_type_id')
   if (error) throwPg(error)
@@ -58,6 +61,16 @@ export async function getUserBalances(userId: string, year?: number): Promise<Le
     .from('leave_balances')
     .select('*, leave_type:leave_types(id,name,is_paid)')
     .eq('user_id', userId)
+    .eq('year', y)
+  if (error) throwPg(error)
+  return (data ?? []) as LeaveBalanceWithType[]
+}
+
+export async function getAllBalancesForYear(year?: number): Promise<LeaveBalanceWithType[]> {
+  const y = year ?? new Date().getFullYear()
+  const { data, error } = await supabase
+    .from('leave_balances')
+    .select('*, leave_type:leave_types(id,name,is_paid)')
     .eq('year', y)
   if (error) throwPg(error)
   return (data ?? []) as LeaveBalanceWithType[]
@@ -105,6 +118,23 @@ export async function submitLeaveRequest(payload: SubmitLeavePayload): Promise<s
   return data as string
 }
 
+export async function submitLeaveRequestForEmployee(
+  targetUserId: string,
+  payload: SubmitLeavePayload,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('submit_leave_request_for_employee', {
+    p_target_user_id: targetUserId,
+    p_leave_type_id: payload.leave_type_id,
+    p_start_date: payload.start_date,
+    p_end_date: payload.end_date,
+    p_is_half_day: payload.is_half_day,
+    p_reason: payload.reason,
+    p_attachment_url: payload.attachment_url,
+  })
+  if (error) throwPg(error)
+  return data as string
+}
+
 export async function approveLeaveRequest(requestId: string, comment: string | null): Promise<void> {
   const { error } = await supabase.rpc('approve_leave_request', {
     p_request_id: requestId,
@@ -129,9 +159,12 @@ export async function cancelLeaveRequest(requestId: string): Promise<void> {
 }
 
 export async function getMyLeaveRequests(): Promise<LeaveRequestWithRelations[]> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
   const { data, error } = await supabase
     .from('leave_requests')
     .select('*, leave_type:leave_types(id,name,is_paid), reviewer:reviewed_by(id,full_name)')
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false })
   if (error) throwPg(error)
   return (data ?? []) as LeaveRequestWithRelations[]

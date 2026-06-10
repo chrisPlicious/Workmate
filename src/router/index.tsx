@@ -30,6 +30,9 @@ const OnboardingManagementPage = lazy(() => import('@/pages/hr-admin/OnboardingM
 const KnowledgeBasePage = lazy(() => import('@/pages/hr-admin/KnowledgeBasePage'))
 const LeaveReportPage = lazy(() => import('@/pages/hr-admin/LeaveReportPage'))
 const BulkImportPage = lazy(() => import('@/pages/hr-admin/BulkImportPage'))
+const EmployeeLeavePickerPage = lazy(() => import('@/pages/hr-admin/EmployeeLeavePickerPage'))
+const LeaveCreditsPage = lazy(() => import('@/pages/hr-admin/LeaveCreditsPage'))
+const FileLeaveForEmployeePage = lazy(() => import('@/pages/hr-admin/FileLeaveForEmployeePage'))
 const AiChatPage = lazy(() => import('@/pages/ai/AiChatPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
@@ -279,6 +282,30 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <BulkImportPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/hr-admin/leave-credits',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <LeaveCreditsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/leave/file-for-employee',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <EmployeeLeavePickerPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/leave/file-for-employee/:userId',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <FileLeaveForEmployeePage />
                   </Suspense>
                 ),
               },

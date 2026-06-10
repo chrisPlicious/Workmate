@@ -18,7 +18,7 @@ export interface AiSourceRef {
 }
 
 export interface ProposedAction {
-  action_type: 'submit_leave_request' | 'cancel_leave_request' | 'clock_in' | 'clock_out' | 'approve_leave' | 'reject_leave'
+  action_type: string
   args: Record<string, unknown>
   idempotency_key: string
   summary: string
@@ -41,7 +41,7 @@ export interface AiChatResponse {
   conversation_id: string
   sources: AiSourceRef[]
   rate_limit_remaining?: number
-  proposed_action?: ProposedAction
+  proposed_actions?: ProposedAction[]
 }
 
 export interface KnowledgeChunk {

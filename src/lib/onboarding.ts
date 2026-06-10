@@ -44,9 +44,12 @@ export async function deleteOnboardingTask(id: string): Promise<void> {
 // ─── Progress (employee view) ─────────────────────────────────────────────────
 
 export async function getMyOnboardingProgress(): Promise<OnboardingProgressWithTask[]> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
   const { data, error } = await supabase
     .from('onboarding_progress')
     .select('*, task:task_id(*)')
+    .eq('user_id', user.id)
     .order('created_at', { ascending: true })
   if (error) throwPg(error)
   return (data ?? []).map((row) => ({
