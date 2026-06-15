@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { getMyLeaveRequests, getMyBalances, cancelLeaveRequest } from '@/lib/leave'
+import { getMyLeaveRequests, getMyBalances, cancelLeaveRequest, endorseLeaveRequest } from '@/lib/leave'
 import type { LeaveRequestWithRelations, LeaveBalanceWithType } from '@/types'
 import { STATUS_LABELS, STATUS_COLORS } from '@/types'
 
@@ -47,7 +47,7 @@ export default function LeaveHistoryPage() {
   const [balances, setBalances] = useState<LeaveBalanceWithType[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [cancelling, setCancelling] = useState<string | null>(null)
+  const [actionInFlight, setActionInFlight] = useState<string | null>(null)
 
   async function load() {
     try {
@@ -63,16 +63,29 @@ export default function LeaveHistoryPage() {
 
   useEffect(() => { load() }, [])
 
+  async function handleEndorse(id: string) {
+    if (!confirm('Endorse this leave request? Your leave balance will be reserved and the request will enter the approval chain.')) return
+    setActionInFlight(id)
+    try {
+      await endorseLeaveRequest(id)
+      await load()
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Failed to endorse request')
+    } finally {
+      setActionInFlight(null)
+    }
+  }
+
   async function handleCancel(id: string) {
-    if (!confirm('Cancel this leave request?')) return
-    setCancelling(id)
+    if (!confirm('Withdraw/cancel this leave request?')) return
+    setActionInFlight(id)
     try {
       await cancelLeaveRequest(id)
       await load()
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Failed to cancel request')
     } finally {
-      setCancelling(null)
+      setActionInFlight(null)
     }
   }
 
@@ -178,6 +191,17 @@ export default function LeaveHistoryPage() {
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusBadge status={r.status} />
+                      {/* Show who has signed off at each stage */}
+                      {r.checker1 && (
+                        <p className="mt-0.5 text-xs text-on-surface-variant">
+                          HR: {r.checker1.full_name}
+                        </p>
+                      )}
+                      {r.checker2 && (
+                        <p className="mt-0.5 text-xs text-on-surface-variant">
+                          Mgr: {r.checker2.full_name}
+                        </p>
+                      )}
                       {r.reviewer_comment && (
                         <p className="mt-1 text-xs text-on-surface-variant truncate max-w-[160px]">
                           {r.reviewer_comment}
@@ -185,13 +209,32 @@ export default function LeaveHistoryPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-right">
-                      {r.status === 'pending' && (
+                      {r.status === 'draft' && (
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleEndorse(r.id)}
+                            disabled={actionInFlight === r.id}
+                            className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                          >
+                            {actionInFlight === r.id ? 'Endorsing…' : 'Endorse'}
+                          </button>
+                          <span className="text-outline-variant">|</span>
+                          <button
+                            onClick={() => handleCancel(r.id)}
+                            disabled={actionInFlight === r.id}
+                            className="text-xs text-error hover:underline disabled:opacity-50"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                      {(r.status === 'pending_checker1' || r.status === 'pending_checker2' || r.status === 'pending_approver') && (
                         <button
                           onClick={() => handleCancel(r.id)}
-                          disabled={cancelling === r.id}
+                          disabled={actionInFlight === r.id}
                           className="text-xs text-error hover:underline disabled:opacity-50"
                         >
-                          {cancelling === r.id ? 'Cancelling…' : 'Cancel'}
+                          {actionInFlight === r.id ? 'Withdrawing…' : 'Withdraw'}
                         </button>
                       )}
                     </td>

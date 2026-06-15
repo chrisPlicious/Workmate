@@ -112,7 +112,7 @@ function ChatWidgetInner() {
     setConfirming(true)
     setError(null)
 
-    const results: Array<{ success: boolean; message: string }> = []
+    const results: Array<{ success: boolean; message: string; follow_up_action?: import('@/types').ProposedAction }> = []
     for (const action of pendingActions) {
       try {
         const result = await confirmAction({
@@ -120,18 +120,21 @@ function ChatWidgetInner() {
           args: action.args,
           idempotency_key: action.idempotency_key,
         })
-        results.push({ success: true, message: result.message })
+        results.push({ success: true, message: result.message, follow_up_action: result.follow_up_action })
       } catch (err) {
         results.push({ success: false, message: err instanceof Error ? err.message : 'Action failed.' })
       }
     }
 
-    setPendingActions([])
     const lines = results.map((r) => `${r.success ? '✅' : '❌'} ${r.message}`).join('\n')
     setMessages((prev) => [
       ...prev,
       { role: 'assistant', content: lines, created_at: new Date().toISOString() },
     ])
+
+    const followUp = results.find((r) => r.success && r.follow_up_action)?.follow_up_action
+    setPendingActions(followUp ? [followUp] : [])
+
     const failed = results.filter((r) => !r.success)
     if (failed.length > 0) setError(`${failed.length} action(s) failed. See details above.`)
     setConfirming(false)
@@ -156,7 +159,7 @@ function ChatWidgetInner() {
     <>
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-20 right-4 z-50 flex w-80 sm:w-96 flex-col rounded-2xl border border-outline-variant bg-white shadow-2xl overflow-hidden"
+        <div className="fixed bottom-36 lg:bottom-20 right-4 z-50 flex w-80 sm:w-96 flex-col rounded-2xl border border-outline-variant bg-white shadow-2xl overflow-hidden"
           style={{ maxHeight: 'calc(100vh - 120px)', height: '520px' }}>
 
           {/* Header */}
@@ -331,7 +334,7 @@ function ChatWidgetInner() {
       {/* FAB toggle button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:opacity-90 active:scale-95 transition-all"
+        className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:opacity-90 active:scale-95 transition-all"
         aria-label={open ? 'Close AI Assistant' : 'Open AI Assistant'}
         title="MyHR Assistant"
       >

@@ -47,6 +47,7 @@ const MOCK_LEAVE_TYPES: LeaveType[] = [
     allows_half_day: true,
     requires_attachment: false,
     is_active: true,
+    date_direction: 'future',
     created_at: '',
     updated_at: '',
   },
@@ -58,6 +59,7 @@ const MOCK_LEAVE_TYPES: LeaveType[] = [
     allows_half_day: true,
     requires_attachment: true,
     is_active: true,
+    date_direction: 'past',
     created_at: '',
     updated_at: '',
   },
@@ -95,9 +97,17 @@ const MOCK_REQUESTS: LeaveRequestWithRelations[] = [
     end_date: '2026-07-03',
     hours_requested: 24,
     is_half_day: false,
+    start_time: '08:00',
+    end_time: '17:00',
     reason: 'Family trip',
     attachment_url: null,
-    status: 'pending',
+    status: 'pending_checker1',
+    checker1_by: null,
+    checker1_at: null,
+    checker1_comment: null,
+    checker2_by: null,
+    checker2_at: null,
+    checker2_comment: null,
     reviewer_comment: null,
     reviewed_by: null,
     reviewed_at: null,
@@ -106,6 +116,8 @@ const MOCK_REQUESTS: LeaveRequestWithRelations[] = [
     leave_type: { id: 'lt-1', name: 'Vacation Leave', is_paid: true },
     user: null,
     reviewer: null,
+    checker1: null,
+    checker2: null,
   },
   {
     id: 'req-2',
@@ -115,9 +127,17 @@ const MOCK_REQUESTS: LeaveRequestWithRelations[] = [
     end_date: '2026-06-10',
     hours_requested: 8,
     is_half_day: false,
+    start_time: '08:00',
+    end_time: '17:00',
     reason: 'Not feeling well',
     attachment_url: null,
     status: 'approved',
+    checker1_by: null,
+    checker1_at: null,
+    checker1_comment: null,
+    checker2_by: null,
+    checker2_at: null,
+    checker2_comment: null,
     reviewer_comment: 'Approved. Get well soon.',
     reviewed_by: 'mgr-1',
     reviewed_at: new Date().toISOString(),
@@ -126,6 +146,8 @@ const MOCK_REQUESTS: LeaveRequestWithRelations[] = [
     leave_type: { id: 'lt-2', name: 'Sick Leave', is_paid: true },
     user: null,
     reviewer: { id: 'mgr-1', full_name: 'Manager One' },
+    checker1: null,
+    checker2: null,
   },
 ]
 
@@ -138,32 +160,51 @@ afterEach(() => {
 describe('calculateLeaveHours', () => {
   const { calculateLeaveHours } = leaveLib
 
-  it('counts 8h per business day', () => {
-    // 2026-06-01 is Monday; 2026-06-05 is Friday → 5 days = 40h
-    expect(calculateLeaveHours('2026-06-01', '2026-06-05', false, [])).toBe(40)
+  // Lunch deduction cases (single working day)
+  it('08:00–17:00 → 8h (9h raw minus 1h lunch, clamped to 8)', () => {
+    // 2026-06-01 is Monday
+    expect(calculateLeaveHours('2026-06-01', '2026-06-01', '08:00', '17:00', [])).toBe(8)
+  })
+
+  it('08:00–12:00 → 4h (no lunch overlap)', () => {
+    expect(calculateLeaveHours('2026-06-01', '2026-06-01', '08:00', '12:00', [])).toBe(4)
+  })
+
+  it('13:00–17:00 → 4h (no lunch overlap)', () => {
+    expect(calculateLeaveHours('2026-06-01', '2026-06-01', '13:00', '17:00', [])).toBe(4)
+  })
+
+  it('08:00–14:00 → 5h (6h raw minus 1h lunch)', () => {
+    expect(calculateLeaveHours('2026-06-01', '2026-06-01', '08:00', '14:00', [])).toBe(5)
+  })
+
+  // Multi-day multiplication
+  it('counts per_day × working days over a week', () => {
+    // 2026-06-01 Mon to 2026-06-05 Fri → 5 working days; 13:00–17:00 = 4h/day (no lunch overlap) → 20h
+    expect(calculateLeaveHours('2026-06-01', '2026-06-05', '13:00', '17:00', [])).toBe(20)
   })
 
   it('excludes weekends', () => {
-    // 2026-06-01 Mon to 2026-06-07 Sun → 5 business days = 40h
-    expect(calculateLeaveHours('2026-06-01', '2026-06-07', false, [])).toBe(40)
+    // 2026-06-01 Mon to 2026-06-07 Sun → 5 working days; 08:00–17:00 → 8h/day = 40h
+    expect(calculateLeaveHours('2026-06-01', '2026-06-07', '08:00', '17:00', [])).toBe(40)
   })
 
   it('excludes holidays', () => {
-    // 5 business days minus 1 holiday = 32h
-    expect(calculateLeaveHours('2026-06-01', '2026-06-05', false, ['2026-06-03'])).toBe(32)
-  })
-
-  it('returns 4h for half-day regardless of range', () => {
-    expect(calculateLeaveHours('2026-06-01', '2026-06-01', true, [])).toBe(4)
+    // 5 working days minus 1 holiday = 4 days; 08:00–17:00 → 8h each = 32h
+    expect(calculateLeaveHours('2026-06-01', '2026-06-05', '08:00', '17:00', ['2026-06-03'])).toBe(32)
   })
 
   it('returns 0 for weekend-only range', () => {
     // 2026-06-06 Sat, 2026-06-07 Sun
-    expect(calculateLeaveHours('2026-06-06', '2026-06-07', false, [])).toBe(0)
+    expect(calculateLeaveHours('2026-06-06', '2026-06-07', '08:00', '17:00', [])).toBe(0)
   })
 
   it('returns 0 for holiday-only business day', () => {
-    expect(calculateLeaveHours('2026-06-12', '2026-06-12', false, ['2026-06-12'])).toBe(0)
+    expect(calculateLeaveHours('2026-06-12', '2026-06-12', '08:00', '17:00', ['2026-06-12'])).toBe(0)
+  })
+
+  it('returns 0 when end_time <= start_time', () => {
+    expect(calculateLeaveHours('2026-06-01', '2026-06-01', '17:00', '08:00', [])).toBe(0)
   })
 })
 
@@ -217,15 +258,15 @@ describe('LeaveHistoryPage', () => {
     expect(await screen.findByText('No leave requests yet.')).toBeInTheDocument()
   })
 
-  it('shows cancel button only for pending requests', async () => {
+  it('shows withdraw button only for in-flight requests', async () => {
     mockAuth('employee')
     const { default: LeaveHistoryPage } = await import('@/pages/leave/LeaveHistoryPage')
     render(<MemoryRouter><LeaveHistoryPage /></MemoryRouter>)
 
     await screen.findByText('Family trip')
-    const cancelBtns = screen.getAllByText('Cancel')
-    // Only 1 pending request → 1 Cancel button (the other request is approved)
-    expect(cancelBtns.length).toBe(1)
+    const withdrawBtns = screen.getAllByText('Withdraw')
+    // Only 1 in-flight request (pending_checker1) → 1 Withdraw button (the other is approved)
+    expect(withdrawBtns.length).toBe(1)
   })
 })
 
@@ -270,9 +311,49 @@ describe('LeaveApplicationPage', () => {
     const { default: LeaveApplicationPage } = await import('@/pages/leave/LeaveApplicationPage')
     render(<MemoryRouter><LeaveApplicationPage /></MemoryRouter>)
 
-    await screen.findByText('Submit Request')
-    const submitBtn = screen.getByRole('button', { name: /submit request/i })
+    const submitBtn = await screen.findByRole('button', { name: /save/i })
     expect(submitBtn).toBeDisabled()
+  })
+
+  it('renders Start Time and End Time inputs with defaults', async () => {
+    mockAuth('employee')
+    const { default: LeaveApplicationPage } = await import('@/pages/leave/LeaveApplicationPage')
+    render(<MemoryRouter><LeaveApplicationPage /></MemoryRouter>)
+
+    await screen.findByText('Apply for Leave')
+    const timeInputs = screen.getAllByDisplayValue(/^\d{2}:\d{2}$/)
+    // Default values 08:00 and 17:00
+    expect(timeInputs.some((el) => (el as HTMLInputElement).value === '08:00')).toBe(true)
+    expect(timeInputs.some((el) => (el as HTMLInputElement).value === '17:00')).toBe(true)
+  })
+
+  it('does not render half-day checkbox', async () => {
+    mockAuth('employee')
+    const { default: LeaveApplicationPage } = await import('@/pages/leave/LeaveApplicationPage')
+    render(<MemoryRouter><LeaveApplicationPage /></MemoryRouter>)
+
+    await screen.findByText('Apply for Leave')
+    expect(screen.queryByText(/half-day/i)).not.toBeInTheDocument()
+  })
+
+  it('Start Date min reflects future direction for Vacation Leave', async () => {
+    mockAuth('employee')
+    const { default: LeaveApplicationPage } = await import('@/pages/leave/LeaveApplicationPage')
+    render(<MemoryRouter><LeaveApplicationPage /></MemoryRouter>)
+
+    await screen.findByRole('option', { name: 'Vacation Leave' })
+    const select = screen.getByRole('combobox')
+    fireEvent.change(select, { target: { value: 'lt-1' } }) // Vacation Leave, direction='future'
+
+    await waitFor(() => {
+      const today = new Date().toISOString().slice(0, 10)
+      const dateInputs = screen.getAllByDisplayValue('')
+      // Find the start date input (has min attribute = today for future direction)
+      const startDateInput = dateInputs.find(
+        (el) => el.getAttribute('type') === 'date' && el.getAttribute('min') === today
+      )
+      expect(startDateInput).toBeDefined()
+    })
   })
 })
 

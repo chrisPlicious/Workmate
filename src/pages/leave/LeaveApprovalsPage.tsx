@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { getPendingApprovalsForReviewer, approveLeaveRequest, rejectLeaveRequest } from '@/lib/leave'
 import type { LeaveRequestWithRelations } from '@/types'
-import { roleAtLeast } from '@/types'
+import { STATUS_LABELS, roleAtLeast } from '@/types'
 
 function Avatar({ user }: { user: LeaveRequestWithRelations['user'] }) {
   if (!user) return null
@@ -13,6 +13,21 @@ function Avatar({ user }: { user: LeaveRequestWithRelations['user'] }) {
     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
       {initials}
     </div>
+  )
+}
+
+function StageBadge({ status }: { status: LeaveRequestWithRelations['status'] }) {
+  const stageColors: Partial<Record<LeaveRequestWithRelations['status'], string>> = {
+    pending_checker1: 'bg-blue-50 text-blue-700 border-blue-200',
+    pending_checker2: 'bg-purple-50 text-purple-700 border-purple-200',
+    pending_approver: 'bg-amber-50 text-amber-700 border-amber-200',
+  }
+  const cls = stageColors[status]
+  if (!cls) return null
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${cls}`}>
+      {STATUS_LABELS[status]}
+    </span>
   )
 }
 
@@ -43,6 +58,8 @@ function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
     }
   }
 
+  const isApprover = request.status === 'pending_approver'
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
@@ -50,7 +67,12 @@ function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between">
-          <h2 className="text-base font-semibold text-on-surface">Review Leave Request</h2>
+          <div>
+            <h2 className="text-base font-semibold text-on-surface">Review Leave Request</h2>
+            <div className="mt-1">
+              <StageBadge status={request.status} />
+            </div>
+          </div>
           <button onClick={onClose} className="rounded-lg p-1 text-on-surface-variant hover:bg-surface-low">
             <span className="material-symbols-outlined icon-sm">close</span>
           </button>
@@ -73,6 +95,17 @@ function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
           {request.reason && (
             <p className="pt-2 text-xs text-on-surface-variant border-t border-outline-variant">
               <span className="font-medium text-on-surface">Reason: </span>{request.reason}
+            </p>
+          )}
+          {/* Show prior sign-offs */}
+          {request.checker1 && (
+            <p className="pt-2 text-xs text-on-surface-variant border-t border-outline-variant">
+              <span className="font-medium text-on-surface">HR (Checker 1): </span>{request.checker1.full_name}
+            </p>
+          )}
+          {request.checker2 && (
+            <p className="text-xs text-on-surface-variant">
+              <span className="font-medium text-on-surface">Manager (Checker 2): </span>{request.checker2.full_name}
             </p>
           )}
         </div>
@@ -105,7 +138,7 @@ function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
             disabled={!!loading}
             className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
           >
-            {loading === 'approve' ? 'Approving…' : 'Approve'}
+            {loading === 'approve' ? 'Approving…' : isApprover ? 'Final Approve' : 'Approve'}
           </button>
         </div>
       </div>
@@ -120,7 +153,8 @@ export default function LeaveApprovalsPage() {
   const [error, setError] = useState<string | null>(null)
   const [reviewing, setReviewing] = useState<LeaveRequestWithRelations | null>(null)
 
-  const canAccess = !!user && roleAtLeast(user.role, 'manager')
+  // ceo can also access this page (they see pending_approver items)
+  const canAccess = !!user && (roleAtLeast(user.role, 'manager') || user.role === 'ceo')
 
   async function load() {
     try {
@@ -173,7 +207,7 @@ export default function LeaveApprovalsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-on-surface">Leave Approvals</h1>
-          <p className="text-sm text-on-surface-variant">Pending requests from your team.</p>
+          <p className="text-sm text-on-surface-variant">Requests awaiting your action.</p>
         </div>
         <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700">
           {requests.length} pending
@@ -195,7 +229,10 @@ export default function LeaveApprovalsPage() {
             >
               <Avatar user={r.user} />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-on-surface">{r.user?.full_name}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-semibold text-on-surface">{r.user?.full_name}</p>
+                  <StageBadge status={r.status} />
+                </div>
                 <p className="text-xs text-on-surface-variant truncate">
                   {r.leave_type?.name} &nbsp;·&nbsp;
                   {r.start_date === r.end_date ? r.start_date : `${r.start_date} – ${r.end_date}`}

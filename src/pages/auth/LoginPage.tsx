@@ -9,6 +9,7 @@ const ROLE_HOME: Record<UserRole, string> = {
   manager: '/manager/dashboard',
   hr_admin: '/hr-admin/dashboard',
   super_admin: '/super-admin/dashboard',
+  ceo: '/super-admin/dashboard',
 }
 
 export default function LoginPage() {
@@ -44,7 +45,7 @@ export default function LoginPage() {
       {/* ── Left panel: image ── */}
       <div className="relative hidden lg:block lg:w-1/2 xl:w-3/5 overflow-hidden">
         <img
-          src={`${import.meta.env.BASE_URL}login.png`}
+          src={`${import.meta.env.BASE_URL}login.jpg`}
           alt=""
           className="absolute inset-0 h-full w-full object-cover object-center"
           draggable={false}

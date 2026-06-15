@@ -40,6 +40,7 @@ const ROLE_HOME: Record<UserRole, string> = {
   manager: '/manager/dashboard',
   hr_admin: '/hr-admin/dashboard',
   super_admin: '/super-admin/dashboard',
+  ceo: '/super-admin/dashboard',
 }
 
 function LoadingScreen() {

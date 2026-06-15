@@ -28,12 +28,14 @@ interface LeaveType {
   id: string
   name: string
   allows_half_day: boolean
+  date_direction: string
 }
 
 interface PendingLeaveRequest {
   id: string
   start_date: string
   end_date: string
+  status: string
   leave_types: { name: string } | null
 }
 
@@ -111,9 +113,28 @@ TRANSACTIONAL RULES (non-negotiable):
 - Each tool call triggers a server-side confirmation step before execution
 
 AVAILABLE ACTIONS (use tools for these):
-- Employees: submit leave request, cancel a pending leave request, clock in, clock out
+- Employees: submit leave request (creates a draft), endorse a draft leave request to HR for approval, cancel/withdraw a draft leave request, clock in, clock out
 - Managers/HR Admin: also approve or reject team leave requests
 - HR Admin / Super Admin only: file leave on behalf of an employee (submit_leave_request_for_employee), set leave credits for an employee (allocate_leave_credits)
+
+LEAVE WORKFLOW (two-step for employees):
+1. submit_leave_request → creates a DRAFT (saved but not yet sent for approval)
+2. endorse_leave_request → sends the draft to HR (Checker 1) for approval
+If the user asks to "endorse", "submit for approval", "send for review", or wants to move an existing DRAFT forward, use endorse_leave_request with the leave_request_id from their active leave requests. NEVER call submit_leave_request again for an existing draft — that creates a duplicate.
+
+LEAVE TIME-WINDOW MODEL:
+- Every leave request requires a start_time and end_time (HH:MM 24-hour format, e.g. "08:00", "17:00").
+- Per-day hours = (end_time − start_time) minus overlap with lunch break 12:00–13:00, clamped to [0, 8].
+  Examples: 08:00–17:00 = 8h; 08:00–12:00 = 4h; 13:00–17:00 = 4h; 08:00–14:00 = 5h.
+- Total hours = per_day × number of working days (skipping weekends and holidays).
+- end_time must be strictly after start_time, and per-day hours must be > 0.
+- Always ask for start_time and end_time when the user wants to file leave.
+
+DATE DIRECTION RULES (per leave type — shown in hr_context):
+- date_direction = "past"   → start_date must be today or earlier (use for Sick Leave, Emergency Leave).
+- date_direction = "future" → start_date must be today or later (use for Vacation Leave).
+- date_direction = "any"    → no date restriction.
+- If the user specifies a date that violates the leave type's direction, refuse the date and explain the rule before asking for a valid date.
 
 READ-ONLY TOOLS (execute immediately — no confirmation needed):
 - get_my_onboarding_progress: get your own onboarding task list and completion status
@@ -133,7 +154,7 @@ ROLE RULES:
 - Attendance report scope: Employee = self only; Manager = direct reports only; HR Admin/Super Admin = all employees.
 
 HR ADMIN LEAVE FILING FLOW:
-When HR asks to file leave for an employee, gather: employee name (resolve to ID from employees list), leave type, start date, end date, is_half_day. Ask for reason if not provided. Then confirm before calling submit_leave_request_for_employee.
+When HR asks to file leave for an employee, gather: employee name (resolve to ID from employees list), leave type, start date, end date, start_time, end_time. Check the leave type's date_direction before accepting dates. Ask for reason if not provided. Then confirm before calling submit_leave_request_for_employee.
 
 LEAVE CREDIT ALLOCATION FLOW:
 When HR asks to allocate/set/update leave credits, gather: employee name (resolve to ID), leave type (resolve to ID from leave types list), year (default current year if not specified), entitled hours. Confirm before calling allocate_leave_credits.
@@ -143,27 +164,40 @@ Keep responses concise and professional but approachable.`
 const TOOLS: Anthropic.Tool[] = [
   {
     name: 'submit_leave_request',
-    description: 'Submit a leave request. Call ONLY when you have leave_type_id, start_date, end_date, is_half_day, and the user has confirmed intent.',
+    description: 'Submit a leave request. Call ONLY when you have leave_type_id, start_date, end_date, start_time, end_time, and the user has confirmed intent.',
     input_schema: {
       type: 'object',
       properties: {
         leave_type_id: { type: 'string', description: 'UUID from the available leave types list in hr_context' },
-        leave_type_name: { type: 'string', description: 'Human-readable name for display, e.g. Annual Leave' },
+        leave_type_name: { type: 'string', description: 'Human-readable name for display, e.g. Vacation Leave' },
         start_date: { type: 'string', description: 'Start date YYYY-MM-DD' },
         end_date: { type: 'string', description: 'End date YYYY-MM-DD' },
-        is_half_day: { type: 'boolean', description: 'True for half-day' },
+        start_time: { type: 'string', description: 'Start time HH:MM 24-hour format, e.g. "08:00"' },
+        end_time: { type: 'string', description: 'End time HH:MM 24-hour format, e.g. "17:00". Must be after start_time.' },
         reason: { type: 'string', description: 'Reason for leave (optional)' },
       },
-      required: ['leave_type_id', 'leave_type_name', 'start_date', 'end_date', 'is_half_day'],
+      required: ['leave_type_id', 'leave_type_name', 'start_date', 'end_date', 'start_time', 'end_time'],
+    },
+  },
+  {
+    name: 'endorse_leave_request',
+    description: 'Endorse an existing DRAFT leave request to HR (Checker 1) for approval. Use this when the user wants to submit, send, or endorse an existing draft — NOT submit_leave_request. Call ONLY when user confirms.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        leave_request_id: { type: 'string', description: 'UUID of the draft leave request from the active leave requests in hr_context' },
+        leave_summary: { type: 'string', description: 'Human-readable summary, e.g. "Vacation Leave Jun 16"' },
+      },
+      required: ['leave_request_id', 'leave_summary'],
     },
   },
   {
     name: 'cancel_leave_request',
-    description: 'Cancel a pending leave request. Call ONLY when user confirms which request to cancel.',
+    description: 'Withdraw/cancel a draft leave request. Call ONLY when user confirms which request to cancel. Only works on Draft status requests.',
     input_schema: {
       type: 'object',
       properties: {
-        leave_request_id: { type: 'string', description: 'UUID from the pending leave requests in hr_context' },
+        leave_request_id: { type: 'string', description: 'UUID from the active leave requests in hr_context — must be Draft status' },
         leave_summary: { type: 'string', description: 'Human-readable summary, e.g. "Annual Leave Jun 10–12"' },
       },
       required: ['leave_request_id', 'leave_summary'],
@@ -209,7 +243,7 @@ const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: 'submit_leave_request_for_employee',
-    description: 'File a leave request on behalf of an employee. HR Admin / Super Admin only. Call ONLY when you have target_employee_id, leave_type_id, start_date, end_date, is_half_day, AND the HR admin has confirmed intent.',
+    description: 'File a leave request on behalf of an employee. HR Admin / Super Admin only. Call ONLY when you have target_employee_id, leave_type_id, start_date, end_date, start_time, end_time, AND the HR admin has confirmed intent.',
     input_schema: {
       type: 'object',
       properties: {
@@ -219,10 +253,11 @@ const TOOLS: Anthropic.Tool[] = [
         leave_type_name: { type: 'string', description: 'Human-readable leave type name' },
         start_date: { type: 'string', description: 'Start date YYYY-MM-DD' },
         end_date: { type: 'string', description: 'End date YYYY-MM-DD' },
-        is_half_day: { type: 'boolean', description: 'True for half-day' },
+        start_time: { type: 'string', description: 'Start time HH:MM 24-hour format, e.g. "08:00"' },
+        end_time: { type: 'string', description: 'End time HH:MM 24-hour format, e.g. "17:00". Must be after start_time.' },
         reason: { type: 'string', description: 'Reason for leave (optional)' },
       },
-      required: ['target_employee_id', 'target_employee_name', 'leave_type_id', 'leave_type_name', 'start_date', 'end_date', 'is_half_day'],
+      required: ['target_employee_id', 'target_employee_name', 'leave_type_id', 'leave_type_name', 'start_date', 'end_date', 'start_time', 'end_time'],
     },
   },
   {
@@ -299,11 +334,13 @@ async function embedQuery(text: string, apiKey: string): Promise<number[]> {
 function buildActionSummary(name: string, input: Record<string, unknown>): string {
   switch (name) {
     case 'submit_leave_request': {
-      const half = input.is_half_day ? ' (half-day)' : ''
-      return `Submit ${input.leave_type_name}: ${input.start_date} to ${input.end_date}${half}${input.reason ? ` — "${input.reason}"` : ''}`
+      const timeWindow = input.start_time && input.end_time ? ` (${input.start_time}–${input.end_time})` : ''
+      return `Submit ${input.leave_type_name}: ${input.start_date} to ${input.end_date}${timeWindow}${input.reason ? ` — "${input.reason}"` : ''}`
     }
+    case 'endorse_leave_request':
+      return `Endorse leave to HR: ${input.leave_summary}`
     case 'cancel_leave_request':
-      return `Cancel leave: ${input.leave_summary}`
+      return `Withdraw leave: ${input.leave_summary}`
     case 'clock_in':
       return 'Clock in now'
     case 'clock_out':
@@ -313,8 +350,8 @@ function buildActionSummary(name: string, input: Record<string, unknown>): strin
     case 'reject_leave':
       return `Reject ${input.employee_name}'s leave: ${input.leave_summary} — Reason: "${input.comment}"`
     case 'submit_leave_request_for_employee': {
-      const half = input.is_half_day ? ' (half-day)' : ''
-      return `File ${input.leave_type_name} for ${input.target_employee_name}: ${input.start_date} to ${input.end_date}${half}${input.reason ? ` — "${input.reason}"` : ''}`
+      const timeWindow = input.start_time && input.end_time ? ` (${input.start_time}–${input.end_time})` : ''
+      return `File ${input.leave_type_name} for ${input.target_employee_name}: ${input.start_date} to ${input.end_date}${timeWindow}${input.reason ? ` — "${input.reason}"` : ''}`
     }
     case 'allocate_leave_credits':
       return `Allocate ${input.entitled_hours}h of ${input.leave_type_name} credits to ${input.target_employee_name} for ${input.year}`
@@ -666,14 +703,14 @@ Deno.serve(async (req) => {
       .limit(3),
     supabaseAdmin
       .from('leave_types')
-      .select('id, name, allows_half_day')
+      .select('id, name, allows_half_day, date_direction')
       .eq('is_active', true)
       .order('name'),
     supabaseAdmin
       .from('leave_requests')
-      .select('id, start_date, end_date, leave_types(name)')
+      .select('id, start_date, end_date, status, leave_types(name)')
       .eq('user_id', profile.id)
-      .eq('status', 'pending')
+      .in('status', ['draft', 'pending_checker1', 'pending_checker2', 'pending_approver'])
       .order('created_at', { ascending: false }),
     supabaseAdmin
       .from('attendance_logs')
@@ -694,13 +731,19 @@ Deno.serve(async (req) => {
     employeeList = (empData ?? []) as EmployeeListItem[]
   }
 
-  // Manager: fetch team pending requests with IDs
+  // Fetch team pending leave requests scoped to the stage this role can action
   let teamPendingLeave: Array<{ id: string; full_name: string; leave_type: string; start_date: string; end_date: string }> = []
   if (isManagerOrAbove) {
+    // Each role sees only the stage they approve
+    const pendingStatus =
+      profile.role === 'hr_admin' ? 'pending_checker1'
+      : profile.role === 'manager' ? 'pending_checker2'
+      : 'pending_approver' // super_admin / ceo
+
     const { data: teamLeave } = await supabaseAdmin
       .from('leave_requests')
       .select('id, start_date, end_date, leave_types(name), users!leave_requests_user_id_fkey(full_name, manager_id)')
-      .eq('status', 'pending')
+      .eq('status', pendingStatus)
 
     if (teamLeave) {
       teamPendingLeave = (teamLeave as TeamPendingLeave[])
@@ -736,12 +779,18 @@ Deno.serve(async (req) => {
     .join('\n') || 'No payslip notifications found.'
 
   const leaveTypesText = ((leaveTypes ?? []) as LeaveType[])
-    .map((t) => `- ${t.name} (id: ${t.id}, half-day: ${t.allows_half_day})`)
+    .map((t) => `- ${t.name} (id: ${t.id}, date_direction: ${t.date_direction})`)
     .join('\n') || 'No leave types available.'
 
+  const LEAVE_STATUS_LABEL: Record<string, string> = {
+    draft: 'Draft (can withdraw)',
+    pending_checker1: 'Awaiting HR',
+    pending_checker2: 'Awaiting Manager',
+    pending_approver: 'Awaiting CEO',
+  }
   const myPendingText = ((myPendingRequests ?? []) as PendingLeaveRequest[])
-    .map((r) => `- ${r.leave_types?.name} ${r.start_date} to ${r.end_date} (id: ${r.id})`)
-    .join('\n') || 'No pending leave requests.'
+    .map((r) => `- ${r.leave_types?.name} ${r.start_date} to ${r.end_date} [${LEAVE_STATUS_LABEL[r.status] ?? r.status}] (id: ${r.id})`)
+    .join('\n') || 'No active leave requests.'
 
   const todayLog = todayAttendance as AttendanceLog | null
   const clockStatus = todayLog
@@ -759,7 +808,7 @@ ${leaveText}
 Available Leave Types (use these IDs for submit_leave_request):
 ${leaveTypesText}
 
-Your Pending Leave Requests (use these IDs for cancel_leave_request):
+Your Active Leave Requests (Draft = use ID for endorse_leave_request to send for approval, or cancel_leave_request to withdraw):
 ${myPendingText}
 
 Today's Attendance: ${clockStatus}

@@ -4,7 +4,7 @@ export * from './notifications'
 export * from './onboarding'
 export * from './ai'
 
-export type UserRole = 'employee' | 'manager' | 'hr_admin' | 'super_admin'
+export type UserRole = 'employee' | 'manager' | 'hr_admin' | 'ceo' | 'super_admin'
 
 export type AuditSource = 'web' | 'ai_assistant' | 'system'
 
@@ -63,10 +63,11 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   employee: 'Employee',
   manager: 'Manager',
   hr_admin: 'HR Admin',
+  ceo: 'CEO',
   super_admin: 'Super Admin',
 }
 
 export function roleAtLeast(userRole: UserRole, minRole: UserRole): boolean {
-  const order: UserRole[] = ['employee', 'manager', 'hr_admin', 'super_admin']
+  const order: UserRole[] = ['employee', 'manager', 'hr_admin', 'ceo', 'super_admin']
   return order.indexOf(userRole) >= order.indexOf(minRole)
 }

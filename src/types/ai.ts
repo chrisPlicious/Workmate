@@ -34,6 +34,7 @@ export interface ConfirmActionResponse {
   success: boolean
   message: string
   entity_id?: string
+  follow_up_action?: ProposedAction
 }
 
 export interface AiChatResponse {

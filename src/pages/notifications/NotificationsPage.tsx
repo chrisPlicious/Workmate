@@ -16,6 +16,24 @@ const TYPE_ICONS: Record<string, string> = {
   system: 'info',
 }
 
+function getNotificationLink(n: Notification): string | null {
+  if (n.type === 'leave') {
+    const action = (n.metadata as Record<string, string> | null)?.action
+    if (
+      action === 'submitted' ||
+      action === 'pending_checker1' ||
+      action === 'pending_checker2' ||
+      action === 'pending_approver'
+    ) return '/leave/approvals'
+    return '/leave'
+  }
+  if (n.type === 'payslip' && n.metadata && Boolean((n.metadata as Record<string, unknown>).html_body)) {
+    return `/payslip/${n.id}`
+  }
+  if (n.type === 'announcement') return '/notifications'
+  return null
+}
+
 function timeAgo(iso: string): string {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000
   if (diff < 60) return 'just now'
@@ -48,6 +66,12 @@ export default function NotificationsPage() {
     await markNotificationRead(n.id)
     setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)))
     decrementUnread()
+  }
+
+  async function handleClick(n: Notification) {
+    if (!n.is_read) await handleMarkRead(n)
+    const link = getNotificationLink(n)
+    if (link) navigate(link)
   }
 
   async function handleMarkAllRead() {
@@ -92,7 +116,12 @@ export default function NotificationsPage() {
           {notifications.map((n) => (
             <div
               key={n.id}
-              className={`flex gap-3 p-4 transition-colors ${!n.is_read ? 'bg-primary/5' : ''}`}
+              onClick={() => handleClick(n)}
+              className={[
+                'flex gap-3 p-4 transition-colors',
+                !n.is_read ? 'bg-primary/5' : '',
+                getNotificationLink(n) ? 'cursor-pointer hover:bg-surface-low' : '',
+              ].join(' ')}
             >
               <div className="relative mt-0.5 shrink-0">
                 <div
@@ -123,13 +152,10 @@ export default function NotificationsPage() {
                 <p className="mt-0.5 text-sm text-on-surface-variant">{n.body}</p>
                 <div className="mt-1 flex items-center gap-3">
                   <p className="text-xs text-on-surface-variant">{timeAgo(n.created_at)}</p>
-                  {n.type === 'payslip' && n.metadata && Boolean((n.metadata as Record<string, unknown>).html_body) && (
-                    <button
-                      onClick={() => navigate(`/payslip/${n.id}`)}
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      View payslip
-                    </button>
+                  {getNotificationLink(n) && (
+                    <span className="text-xs font-medium text-primary">
+                      {n.type === 'leave' ? 'View leave →' : n.type === 'payslip' ? 'View payslip →' : 'View →'}
+                    </span>
                   )}
                 </div>
               </div>
