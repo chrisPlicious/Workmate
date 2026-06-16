@@ -190,7 +190,7 @@ describe('AiChatPage — read-only Q&A', () => {
 
   it('rolls back optimistic message and shows error on failure', async () => {
     vi.spyOn(aiLib, 'getLatestConversation').mockResolvedValue(null)
-    vi.spyOn(aiLib, 'sendChatMessage').mockRejectedValue(new Error('Daily limit reached'))
+    vi.spyOn(aiLib, 'sendChatMessage').mockRejectedValue(new aiLib.ChatError('Daily limit reached', 'server'))
     renderInRouter(<AiChatPage />)
     await waitFor(() => screen.getByText('Ask me anything about HR'))
 
