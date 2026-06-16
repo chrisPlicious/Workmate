@@ -1,10 +1,14 @@
 import { useState } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import NotificationBell from '@/components/notifications/NotificationBell'
 
 export default function TopBar() {
   const { user, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const isHome = location.pathname === '/'
 
   if (!user) return null
 
@@ -16,22 +20,29 @@ export default function TopBar() {
     .toUpperCase()
 
   return (
-    <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/40 glass z-10 px-6">
-      {/* Mobile brand */}
-      <div className="flex items-center gap-3 lg:hidden">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-sm">
-          <span className="text-[10px] font-black text-white font-display">HR</span>
-        </div>
-        <span className="text-base font-bold text-on-surface font-display">MyHR</span>
+    <header className="flex h-[72px] shrink-0 items-center border-b border-white/40 glass z-10 px-6">
+      {/* Left: back button everywhere except home; mobile home shows brand */}
+      <div className="flex items-center gap-3">
+        {!isHome ? (
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Go back"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-low transition-colors"
+          >
+            <span className="material-symbols-outlined icon-md">arrow_back</span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-3 lg:hidden">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-sm">
+              <span className="text-[10px] font-black text-white font-display">HR</span>
+            </div>
+            <span className="text-base font-bold text-on-surface font-display">MyHR</span>
+          </div>
+        )}
       </div>
 
-      {/* Desktop spacer */}
-      <div className="hidden lg:block">
-        <h2 className="text-lg font-semibold font-display text-on-surface">Welcome back</h2>
-      </div>
-
-      {/* Right actions */}
-      <div className="flex items-center gap-4">
+      {/* Right actions — ml-auto always anchors to right */}
+      <div className="ml-auto flex items-center gap-4">
         <NotificationBell />
 
         {/* Avatar menu */}

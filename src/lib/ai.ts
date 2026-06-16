@@ -1,31 +1,71 @@
 import { supabase } from './supabase'
 import type { AiChatResponse, AiConversation, ConfirmActionRequest, ConfirmActionResponse, EmbedDocumentResponse } from '@/types'
 
+export type ChatErrorKind = 'abort' | 'rate_limit' | 'network' | 'server'
+
+export class ChatError extends Error {
+  kind: ChatErrorKind
+  constructor(message: string, kind: ChatErrorKind) {
+    super(message)
+    this.kind = kind
+  }
+}
+
+export function categorizeChatError(err: unknown): ChatError {
+  if (err instanceof ChatError) return err
+  const msg = err instanceof Error ? err.message : String(err)
+  if (err instanceof DOMException && err.name === 'AbortError') {
+    return new ChatError('Request was cancelled.', 'abort')
+  }
+  if (/abort/i.test(msg)) {
+    return new ChatError('Request was cancelled.', 'abort')
+  }
+  if (/429|rate.?limit/i.test(msg)) {
+    return new ChatError('Daily message limit reached. Please try again tomorrow.', 'rate_limit')
+  }
+  if (/network|fetch|failed to fetch|connection/i.test(msg)) {
+    return new ChatError('Network error — please check your connection and try again.', 'network')
+  }
+  return new ChatError('Server error — something went wrong. Please try again.', 'server')
+}
+
 export async function sendChatMessage(
   message: string,
   conversationId?: string,
+  signal?: AbortSignal,
 ): Promise<AiChatResponse> {
   const { data, error } = await supabase.functions.invoke('ai-chat', {
     body: { message, conversation_id: conversationId },
+    signal,
   })
-  if (error) throw new Error(error.message)
-  if (data?.error) throw new Error(data.error)
+  if (error) throw categorizeChatError(error)
+  if (data?.error) {
+    const raw = data.error as string
+    if (/429|rate.?limit/i.test(raw)) throw new ChatError('Daily message limit reached. Please try again tomorrow.', 'rate_limit')
+    throw new ChatError(raw, 'server')
+  }
   return data as AiChatResponse
 }
 
 export async function loadConversation(conversationId: string): Promise<AiConversation | null> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
   const { data } = await supabase
     .from('ai_conversations')
     .select('*')
     .eq('id', conversationId)
+    .eq('user_id', user.id)
     .maybeSingle()
   return data ? (data as AiConversation) : null
 }
 
 export async function getLatestConversation(): Promise<AiConversation | null> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
   const { data } = await supabase
     .from('ai_conversations')
     .select('*')
+    .eq('user_id', user.id)
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle()

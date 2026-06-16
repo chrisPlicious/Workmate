@@ -6,6 +6,7 @@ import {
   listHolidays,
   submitLeaveRequest,
   calculateLeaveHours,
+  dateBoundsFor,
 } from '@/lib/leave'
 import type { LeaveType, LeaveBalanceWithType } from '@/types'
 
@@ -22,7 +23,8 @@ export default function LeaveApplicationPage() {
   const [leaveTypeId, setLeaveTypeId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [isHalfDay, setIsHalfDay] = useState(false)
+  const [startTime, setStartTime] = useState('08:00')
+  const [endTime, setEndTime] = useState('17:00')
   const [reason, setReason] = useState('')
 
   useEffect(() => {
@@ -51,16 +53,24 @@ export default function LeaveApplicationPage() {
     ? selectedBalance.entitled_hours - selectedBalance.used_hours - selectedBalance.pending_hours
     : null
 
+  const direction = selectedType?.date_direction ?? 'any'
+  const dateBounds = dateBoundsFor(direction, selectedType?.min_advance_days ?? 0)
+
+  const timeInvalid = endTime <= startTime
   const previewHours =
-    startDate && endDate && leaveTypeId
-      ? calculateLeaveHours(startDate, endDate, isHalfDay, holidayDates)
+    startDate && endDate && leaveTypeId && !timeInvalid
+      ? calculateLeaveHours(startDate, endDate, startTime, endTime, holidayDates)
       : 0
 
-  const isHalfDayEligible = selectedType?.allows_half_day && startDate === endDate && !!startDate
+  const canSubmit = !submitting && !timeInvalid && previewHours > 0
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!leaveTypeId || !startDate || !endDate) return
+    if (timeInvalid) {
+      setError('End time must be after start time.')
+      return
+    }
     if (previewHours === 0) {
       setError('No working hours in the selected date range.')
       return
@@ -72,7 +82,8 @@ export default function LeaveApplicationPage() {
         leave_type_id: leaveTypeId,
         start_date: startDate,
         end_date: endDate,
-        is_half_day: isHalfDayEligible ? isHalfDay : false,
+        start_time: startTime,
+        end_time: endTime,
         reason: reason.trim() || null,
         attachment_url: null,
       })
@@ -104,7 +115,7 @@ export default function LeaveApplicationPage() {
         </button>
         <div>
           <h1 className="text-xl font-bold text-on-surface">Apply for Leave</h1>
-          <p className="text-sm text-on-surface-variant">Submit your time off request for approval.</p>
+          <p className="text-sm text-on-surface-variant">Save a draft, then endorse it from Leave History to submit for approval.</p>
         </div>
       </div>
 
@@ -129,7 +140,6 @@ export default function LeaveApplicationPage() {
                     value={leaveTypeId}
                     onChange={(e) => {
                       setLeaveTypeId(e.target.value)
-                      setIsHalfDay(false)
                     }}
                     required
                     className="w-full appearance-none rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -159,10 +169,10 @@ export default function LeaveApplicationPage() {
                     onChange={(e) => {
                       setStartDate(e.target.value)
                       if (endDate && e.target.value > endDate) setEndDate(e.target.value)
-                      setIsHalfDay(false)
                     }}
                     required
-                    min={new Date().toISOString().slice(0, 10)}
+                    min={dateBounds.min}
+                    max={dateBounds.max}
                     className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
@@ -173,39 +183,60 @@ export default function LeaveApplicationPage() {
                   <input
                     type="date"
                     value={endDate}
-                    onChange={(e) => {
-                      setEndDate(e.target.value)
-                      setIsHalfDay(false)
-                    }}
+                    onChange={(e) => setEndDate(e.target.value)}
                     required
-                    min={startDate || new Date().toISOString().slice(0, 10)}
+                    min={startDate || dateBounds.min}
+                    max={dateBounds.max}
                     className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
 
-              {/* Half-day toggle */}
-              {isHalfDayEligible && (
-                <label className="flex items-center gap-2 cursor-pointer">
+              {/* Time window */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-on-surface">
+                    Start Time <span className="text-error">*</span>
+                  </label>
                   <input
-                    type="checkbox"
-                    checked={isHalfDay}
-                    onChange={(e) => setIsHalfDay(e.target.checked)}
-                    className="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary"
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    required
+                    className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
-                  <span className="text-sm text-on-surface">This is a half-day request (4h)</span>
-                </label>
-              )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-on-surface">
+                    End Time <span className="text-error">*</span>
+                  </label>
+                  <input
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    required
+                    className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
 
-              {/* Hours preview */}
-              {previewHours > 0 && (
+              {/* Validation / hours preview */}
+              {timeInvalid ? (
+                <div className="rounded-lg border border-error-container bg-error-container/30 px-4 py-3 text-sm text-error">
+                  End time must be after start time.
+                </div>
+              ) : previewHours > 0 ? (
                 <div className="rounded-lg bg-primary/5 border border-primary/20 px-4 py-3 flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary icon-sm">schedule</span>
                   <span className="text-sm text-primary font-medium">
-                    {previewHours}h will be deducted from your balance
+                    {previewHours}h will be reserved when you endorse this request
                   </span>
                 </div>
-              )}
+              ) : startDate && endDate ? (
+                <div className="rounded-lg border border-outline-variant bg-surface-low px-4 py-3 text-sm text-on-surface-variant">
+                  No working hours in the selected range.
+                </div>
+              ) : null}
 
               {/* Reason */}
               <div className="flex flex-col gap-1.5">
@@ -232,11 +263,11 @@ export default function LeaveApplicationPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting || previewHours === 0}
+                  disabled={!canSubmit}
                   className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
                 >
-                  <span className="material-symbols-outlined text-[18px]">send</span>
-                  {submitting ? 'Submitting…' : 'Submit Request'}
+                  <span className="material-symbols-outlined text-[18px]">save</span>
+                  {submitting ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </form>

@@ -11,23 +11,30 @@ const corsHeaders = {
 
 const AUDIT_ACTION_MAP: Record<string, string> = {
   submit_leave_request: 'leave_request_created',
+  endorse_leave_request: 'leave_request_endorsed',
   cancel_leave_request: 'leave_request_cancelled',
   clock_in: 'attendance_clocked_in',
   clock_out: 'attendance_clocked_out',
   approve_leave: 'leave_request_approved',
   reject_leave: 'leave_request_rejected',
+  submit_leave_request_for_employee: 'leave_request_created_for_employee',
+  allocate_leave_credits: 'leave_credits_allocated',
 }
 
 const ENTITY_TYPE_MAP: Record<string, string> = {
   submit_leave_request: 'leave_requests',
+  endorse_leave_request: 'leave_requests',
   cancel_leave_request: 'leave_requests',
   clock_in: 'attendance_logs',
   clock_out: 'attendance_logs',
   approve_leave: 'leave_requests',
   reject_leave: 'leave_requests',
+  submit_leave_request_for_employee: 'leave_requests',
+  allocate_leave_credits: 'leave_balances',
 }
 
 const MANAGER_ACTIONS = new Set(['approve_leave', 'reject_leave'])
+const HR_ADMIN_ACTIONS = new Set(['submit_leave_request_for_employee', 'allocate_leave_credits'])
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -83,9 +90,15 @@ Deno.serve(async (req) => {
     })
   }
 
-  // Role guard: manager-only actions
-  const isManagerOrAbove = ['manager', 'hr_admin', 'super_admin'].includes(profile.role)
+  // Role guard
+  const isManagerOrAbove = ['manager', 'hr_admin', 'ceo', 'super_admin'].includes(profile.role)
+  const isHrAdminOrAbove = ['hr_admin', 'super_admin'].includes(profile.role)
   if (MANAGER_ACTIONS.has(action_type) && !isManagerOrAbove) {
+    return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
+      status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+  if (HR_ADMIN_ACTIONS.has(action_type) && !isHrAdminOrAbove) {
     return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
       status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
@@ -119,6 +132,7 @@ Deno.serve(async (req) => {
 
   let entityId: string | null = null
   let resultMessage = ''
+  let followUpAction: { action_type: string; args: Record<string, unknown>; idempotency_key: string; summary: string } | null = null
 
   // Execute action
   switch (action_type) {
@@ -127,13 +141,34 @@ Deno.serve(async (req) => {
         p_leave_type_id: args.leave_type_id,
         p_start_date: args.start_date,
         p_end_date: args.end_date,
-        p_is_half_day: args.is_half_day ?? false,
+        p_start_time: args.start_time,
+        p_end_time: args.end_time,
         p_reason: args.reason ?? null,
         p_attachment_url: null,
       })
       if (error) throw new Error(error.message)
       entityId = data as string
-      resultMessage = `Your ${args.leave_type_name} request (${args.start_date} to ${args.end_date}) has been submitted. Your manager will be notified.`
+      const timeWindow = args.start_time && args.end_time ? ` (${args.start_time}–${args.end_time})` : ''
+      resultMessage = `Your ${args.leave_type_name} request (${args.start_date} to ${args.end_date}${timeWindow}) has been saved as a draft.`
+      followUpAction = {
+        action_type: 'endorse_leave_request',
+        args: {
+          leave_request_id: entityId,
+          leave_summary: `${args.leave_type_name} ${args.start_date} to ${args.end_date}${timeWindow}`,
+        },
+        idempotency_key: crypto.randomUUID(),
+        summary: `Endorse to HR (Checker 1) now?`,
+      }
+      break
+    }
+
+    case 'endorse_leave_request': {
+      const { error } = await supabaseUser.rpc('endorse_leave_request', {
+        p_request_id: args.leave_request_id,
+      })
+      if (error) throw new Error(error.message)
+      entityId = args.leave_request_id as string
+      resultMessage = `Your leave request (${args.leave_summary}) has been endorsed to HR for approval.`
       break
     }
 
@@ -189,6 +224,44 @@ Deno.serve(async (req) => {
       break
     }
 
+    case 'submit_leave_request_for_employee': {
+      const { data, error } = await supabaseUser.rpc('submit_leave_request_for_employee', {
+        p_target_user_id: args.target_employee_id,
+        p_leave_type_id: args.leave_type_id,
+        p_start_date: args.start_date,
+        p_end_date: args.end_date,
+        p_start_time: args.start_time,
+        p_end_time: args.end_time,
+        p_reason: args.reason ?? null,
+        p_attachment_url: null,
+      })
+      if (error) throw new Error(error.message)
+      entityId = data as string
+      const timeWindow = args.start_time && args.end_time ? ` (${args.start_time}–${args.end_time})` : ''
+      resultMessage = `${args.leave_type_name} leave filed for ${args.target_employee_name} from ${args.start_date} to ${args.end_date}${timeWindow}. The request has been submitted for approval.`
+      break
+    }
+
+    case 'allocate_leave_credits': {
+      const { data, error } = await supabaseAdmin
+        .from('leave_balances')
+        .upsert(
+          {
+            user_id: args.target_employee_id,
+            leave_type_id: args.leave_type_id,
+            year: args.year,
+            entitled_hours: args.entitled_hours,
+          },
+          { onConflict: 'user_id,leave_type_id,year', ignoreDuplicates: false },
+        )
+        .select('id')
+        .single()
+      if (error) throw new Error(error.message)
+      entityId = (data as { id: string } | null)?.id ?? null
+      resultMessage = `${args.entitled_hours}h of ${args.leave_type_name} allocated to ${args.target_employee_name} for ${args.year}.`
+      break
+    }
+
     default:
       return new Response(JSON.stringify({ error: 'Unknown action type' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -208,7 +281,12 @@ Deno.serve(async (req) => {
   })
 
   return new Response(
-    JSON.stringify({ success: true, message: resultMessage, entity_id: entityId }),
+    JSON.stringify({
+      success: true,
+      message: resultMessage,
+      entity_id: entityId,
+      ...(followUpAction ? { follow_up_action: followUpAction } : {}),
+    }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
   )
 

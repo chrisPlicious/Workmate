@@ -6,8 +6,9 @@ import {
   deleteOnboardingTask,
   getEmployeesOnboardingStatus,
   assignTasksToEmployee,
+  getEmployeeTaskDetails,
 } from '@/lib/onboarding'
-import type { OnboardingTask, EmployeeOnboardingStatus } from '@/types'
+import type { OnboardingTask, EmployeeOnboardingStatus, OnboardingProgressWithTask } from '@/types'
 
 type Tab = 'tasks' | 'progress'
 
@@ -37,6 +38,9 @@ export default function OnboardingManagementPage() {
   const [form, setForm] = useState<TaskFormState>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [assigning, setAssigning] = useState<string | null>(null)
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+  const [taskCache, setTaskCache] = useState<Map<string, OnboardingProgressWithTask[]>>(new Map())
+  const [loadingTasks, setLoadingTasks] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     loadAll()
@@ -100,6 +104,23 @@ export default function OnboardingManagementPage() {
     if (!confirm('Delete this task? All employee progress for this task will be removed.')) return
     await deleteOnboardingTask(id)
     await loadAll()
+  }
+
+  async function toggleEmployee(userId: string) {
+    if (expandedIds.has(userId)) {
+      setExpandedIds((prev) => { const s = new Set(prev); s.delete(userId); return s })
+      return
+    }
+    if (!taskCache.has(userId)) {
+      setLoadingTasks((prev) => new Set(prev).add(userId))
+      try {
+        const details = await getEmployeeTaskDetails(userId)
+        setTaskCache((prev) => new Map(prev).set(userId, details))
+      } finally {
+        setLoadingTasks((prev) => { const s = new Set(prev); s.delete(userId); return s })
+      }
+    }
+    setExpandedIds((prev) => new Set(prev).add(userId))
   }
 
   async function handleAssign(userId: string) {
@@ -296,33 +317,102 @@ export default function OnboardingManagementPage() {
           </div>
         ) : (
           <div className="rounded-xl border border-outline-variant bg-white divide-y divide-outline-variant">
-            {employees.map((emp) => (
-              <div key={emp.user_id} className="flex items-center gap-4 p-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-on-surface">{emp.full_name}</p>
-                  <p className="text-xs text-on-surface-variant">{emp.email}</p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-low">
-                      <div
-                        className="h-2 rounded-full bg-primary transition-all"
-                        style={{ width: `${emp.completion_pct}%` }}
-                      />
+            {employees.map((emp) => {
+              const isExpanded = expandedIds.has(emp.user_id)
+              const isLoadingTasks = loadingTasks.has(emp.user_id)
+              const empTasks = taskCache.get(emp.user_id) ?? []
+              return (
+                <div key={emp.user_id} className="divide-y divide-outline-variant">
+                  {/* Summary row */}
+                  <div className="flex items-center gap-3 p-4">
+                    <button
+                      onClick={() => toggleEmployee(emp.user_id)}
+                      className="shrink-0 rounded-md p-1 text-on-surface-variant hover:bg-surface-low transition-colors"
+                      aria-label={isExpanded ? 'Collapse tasks' : 'Expand tasks'}
+                    >
+                      {isLoadingTasks ? (
+                        <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                      ) : (
+                        <span
+                          className={`material-symbols-outlined text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        >
+                          expand_more
+                        </span>
+                      )}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-on-surface">{emp.full_name}</p>
+                      <p className="text-xs text-on-surface-variant">{emp.email}</p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-low">
+                          <div
+                            className="h-2 rounded-full bg-primary transition-all"
+                            style={{ width: `${emp.completion_pct}%` }}
+                          />
+                        </div>
+                        <span className="shrink-0 text-xs font-medium text-on-surface-variant">
+                          {emp.completed_tasks}/{emp.total_tasks} ({emp.completion_pct}%)
+                        </span>
+                      </div>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-on-surface-variant">
-                      {emp.completed_tasks}/{emp.total_tasks} ({emp.completion_pct}%)
-                    </span>
+                    <button
+                      onClick={() => handleAssign(emp.user_id)}
+                      disabled={assigning === emp.user_id}
+                      className="shrink-0 rounded-lg border border-outline-variant px-3 py-1.5 text-xs text-on-surface-variant hover:bg-surface-low transition-colors disabled:opacity-50"
+                      title="Re-assign all current tasks to this employee"
+                    >
+                      {assigning === emp.user_id ? 'Assigning…' : 'Re-assign'}
+                    </button>
                   </div>
+                  {/* Task list */}
+                  {isExpanded && (
+                    <div className="bg-surface-low px-4 py-2 space-y-1">
+                      {empTasks.length === 0 ? (
+                        <p className="py-2 text-xs text-on-surface-variant">No tasks assigned.</p>
+                      ) : (
+                        empTasks.map((p) => (
+                          <div key={p.id} className="flex items-start gap-3 rounded-lg px-2 py-1.5">
+                            <span
+                              className={`material-symbols-outlined text-base shrink-0 mt-0.5 ${
+                                p.is_complete ? 'text-green-500' : 'text-on-surface-variant'
+                              }`}
+                            >
+                              {p.is_complete ? 'check_circle' : 'radio_button_unchecked'}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`text-xs font-medium ${
+                                    p.is_complete ? 'text-on-surface-variant line-through' : 'text-on-surface'
+                                  }`}
+                                >
+                                  {p.task.title}
+                                </span>
+                                {p.task.is_required && (
+                                  <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
+                                    Required
+                                  </span>
+                                )}
+                                {p.task.category && (
+                                  <span className="rounded-full bg-surface-low border border-outline-variant px-1.5 py-0.5 text-[10px] text-on-surface-variant">
+                                    {p.task.category}
+                                  </span>
+                                )}
+                              </div>
+                              {p.is_complete && p.completed_at && (
+                                <p className="text-[10px] text-on-surface-variant">
+                                  Completed {new Date(p.completed_at).toLocaleDateString()}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
-                <button
-                  onClick={() => handleAssign(emp.user_id)}
-                  disabled={assigning === emp.user_id}
-                  className="shrink-0 rounded-lg border border-outline-variant px-3 py-1.5 text-xs text-on-surface-variant hover:bg-surface-low transition-colors disabled:opacity-50"
-                  title="Re-assign all current tasks to this employee"
-                >
-                  {assigning === emp.user_id ? 'Assigning…' : 'Re-assign'}
-                </button>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )
       )}

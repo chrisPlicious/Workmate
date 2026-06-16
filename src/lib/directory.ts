@@ -59,6 +59,17 @@ export async function listUsers(filters: DirectoryFilters): Promise<DirectoryRes
   }
 }
 
+export async function listAllActiveUsers(): Promise<UserWithRelations[]> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*, department:departments!department_id(id,name)')
+    .eq('is_active', true)
+    .is('deleted_at', null)
+    .order('full_name')
+  if (error) throw error
+  return (data ?? []) as unknown as UserWithRelations[]
+}
+
 export async function getUser(id: string): Promise<UserWithRelations> {
   const { data, error } = await supabase
     .from('users')

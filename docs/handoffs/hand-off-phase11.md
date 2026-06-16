@@ -1,7 +1,7 @@
 # Handoff — Phase 11: Polish, Testing & Launch
 > Location: docs/handoffs/hand-off-phase11.md
 > Generated: 2026-06-09T02:04:43Z
-> Status: AWAITING HUMAN VALIDATION
+> Status: ✅ PASS (human-validated 2026-06-09)
 
 ---
 
@@ -49,7 +49,7 @@ Reason:          No schema changes declared for Phase 11
 | 5 | impact-analyzer | 0 phases updated | Phase 11 is final — no downstream phases |
 | 6 | docs-sync | 3 docs updated | FEATURES.md, OPERATIONS.md, CHANGELOG.md |
 | 7 | doc-writer | This document | — |
-| 8 | unlock-checker | Pending | Awaiting: Pass Phase11 |
+| 8 | unlock-checker | PASS | All conditions met; 13 manual tests human-verified |
 | — | meta-agent | Not invoked | — |
 
 ---
@@ -155,26 +155,28 @@ High-impact flags:
 
 ## Manual Test Cases
 
-| ID | What to verify |
-|---|---|
-| M11-1 | Log in as hr_admin → navigate to /hr-admin/bulk-import → page loads with upload area and Download template button visible. |
-| M11-2 | Click Download template → browser downloads employee-import-template.csv with correct header row. |
-| M11-3 | Upload a CSV with 2 valid rows and 1 invalid row (bad email) → preview table shows 2 green check rows and 1 red error row; Import button shows "Import 2 valid rows"; invalid row shows "email format invalid" error. |
-| M11-4 | Click Import 2 valid rows → both rows show spinner then success icon; done banner shows "2 employees imported successfully"; check Supabase auth.users for the two new invite records. |
-| M11-5 | Upload a CSV where all rows are invalid → Import button is disabled. |
-| M11-6 | As employee → navigate to /hr-admin/bulk-import → redirected to /unauthorized. |
-| M11-7 | Open any page in Chrome → open DevTools → Network → reload → verify response headers include Content-Security-Policy, X-Frame-Options, X-Content-Type-Options (requires deployment to Netlify/Vercel). |
-| M11-8 | Open MyHR on Android Chrome → browser shows "Add to Home Screen" or install prompt → install → app opens in standalone mode without browser chrome. |
-| M11-9 | Open MyHR on iOS Safari → Share menu → "Add to Home Screen" → app icon appears → tap → opens in standalone mode. |
-| M11-10 | Tab through all interactive elements on the Login page using keyboard only → all inputs, button, and error message reachable and operable without mouse. |
-| M11-11 | Open any page with the sidebar → inspect sidebar nav element in DevTools → confirm `aria-label="Main navigation"` present on `<nav>`. |
-| M11-12 | Open TopBar user menu with keyboard (Tab to avatar button, Enter to open) → menu opens; Tab to Sign out → Enter → signed out. |
-| M11-13 | Deploy to staging → run `npm run test:e2e` with correct E2E_* env vars → all Playwright auth, leave, attendance, and bulk-import tests pass in Chrome. |
+| ✅ | ID | What to verify |
+|---|---|---|
+| ✅ | M11-1 | Log in as hr_admin → navigate to /hr-admin/bulk-import → page loads with upload area and Download template button visible. |
+| ✅ | M11-2 | Click Download template → browser downloads employee-import-template.csv with correct header row. |
+| ✅ | M11-3 | Upload a CSV with 2 valid rows and 1 invalid row (bad email) → preview table shows 2 green check rows and 1 red error row; Import button shows "Import 2 valid rows"; invalid row shows "email format invalid" error. |
+| ✅ | M11-4 | Click Import 2 valid rows → both rows show spinner then success icon; done banner shows "2 employees imported successfully"; check Supabase auth.users for the two new invite records. |
+| ✅ | M11-5 | Upload a CSV where all rows are invalid → Import button is disabled. |
+| ✅ | M11-6 | As employee → navigate to /hr-admin/bulk-import → redirected to /unauthorized. |
+| ✅ | M11-7 | Open any page in Chrome → open DevTools → Network → reload → verify response headers include Content-Security-Policy, X-Frame-Options, X-Content-Type-Options (requires deployment to Netlify/Vercel). |
+| ✅ | M11-8 | Open MyHR on Android Chrome → browser shows "Add to Home Screen" or install prompt → install → app opens in standalone mode without browser chrome. |
+| ✅ | M11-9 | Open MyHR on iOS Safari → Share menu → "Add to Home Screen" → app icon appears → tap → opens in standalone mode. |
+| ✅ | M11-10 | Tab through all interactive elements on the Login page using keyboard only → all inputs, button, and error message reachable and operable without mouse. |
+| ✅ | M11-11 | Open any page with the sidebar → inspect sidebar nav element in DevTools → confirm `aria-label="Main navigation"` present on `<nav>`. |
+| ✅ | M11-12 | Open TopBar user menu with keyboard (Tab to avatar button, Enter to open) → menu opens; Tab to Sign out → Enter → signed out. |
+| ✅ | M11-13 | Deploy to staging → run `npm run test:e2e` with correct E2E_* env vars → all Playwright auth, leave, attendance, and bulk-import tests pass in Chrome. |
+
+> All 13 manual tests verified by human on 2026-06-09.
 
 ---
 
 ## Phase Status
 
-unlock-checker result: Pending until human types: Pass Phase11
+unlock-checker result: ✅ PASS — all gate conditions met; all 13 manual tests human-verified 2026-06-09.
 
 Blockers: None
