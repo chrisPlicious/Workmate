@@ -350,11 +350,13 @@ describe('LeaveApplicationPage', () => {
     fireEvent.change(select, { target: { value: 'lt-1' } }) // Vacation Leave, direction='future'
 
     await waitFor(() => {
-      const today = new Date().toISOString().slice(0, 10)
+      const d = new Date()
+      d.setDate(d.getDate() + 3) // min_advance_days: 3 for Vacation Leave
+      const expectedMin = d.toISOString().slice(0, 10)
       const dateInputs = screen.getAllByDisplayValue('')
-      // Find the start date input (has min attribute = today for future direction)
+      // Find the start date input (has min = today + advance days for future direction)
       const startDateInput = dateInputs.find(
-        (el) => el.getAttribute('type') === 'date' && el.getAttribute('min') === today
+        (el) => el.getAttribute('type') === 'date' && el.getAttribute('min') === expectedMin
       )
       expect(startDateInput).toBeDefined()
     })

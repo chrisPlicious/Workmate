@@ -233,7 +233,7 @@ describe('NotificationsPage — payslip CTA', () => {
     vi.spyOn(notificationsLib, 'listNotifications').mockResolvedValue([PAYSLIP_WITH_BODY])
     renderInRouter(<NotificationsPage />)
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /view payslip/i })).toBeInTheDocument(),
+      expect(screen.getByText('View payslip →')).toBeInTheDocument(),
     )
   })
 
@@ -243,7 +243,7 @@ describe('NotificationsPage — payslip CTA', () => {
     await waitFor(() =>
       expect(screen.getByText('Your Payslip - June 2026')).toBeInTheDocument(),
     )
-    expect(screen.queryByRole('button', { name: /view payslip/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('View payslip →')).not.toBeInTheDocument()
   })
 
   it('does not show "View payslip" CTA for non-payslip notification', async () => {
