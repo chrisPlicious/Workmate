@@ -8,7 +8,7 @@ A full-featured HR management web application built for small-to-mid-size compan
 |---|---|
 | Frontend | Vite + React 18 + TypeScript, React Router v6, Tailwind CSS |
 | Backend | Supabase (PostgreSQL, PostgREST, Auth, Storage, Edge Functions) |
-| AI | Anthropic Claude (claude-haiku-4-5) for chat/tool-calling, OpenAI text-embedding-3-small for RAG |
+| AI | Anthropic Claude (claude-haiku-4-5) for chat and tool-calling, Voyage AI (voyage-large-2) for RAG embeddings |
 | Email | SendGrid Inbound Parse (payslip webhook), Resend (transactional) |
 | PWA | vite-plugin-pwa (Workbox) |
 | Hosting | Vercel / Netlify (SPA) + Supabase (backend) |
@@ -44,12 +44,89 @@ New employees receive an auto-assigned checklist via DB trigger. Task cards with
 - **Attendance Report** — filter by employee and date range, export CSV
 
 ### Knowledge Base
-HR Admins upload company documents (PDF, DOCX). Documents are chunked and embedded into `knowledge_chunks` via pgvector (OpenAI `text-embedding-3-small`, 1536 dims) for RAG retrieval.
+HR Admins upload company documents (PDF, DOCX). Documents are chunked and embedded into `knowledge_chunks` via pgvector (Voyage AI `voyage-large-2`, 1024 dims) for semantic search and RAG retrieval.
 
-### AI Assistant
-All authenticated users interact with an HR assistant at `/ai/chat`. Answers use live HR data (leave balances, attendance, payslip history) injected per request, plus RAG retrieval from the knowledge base via pgvector cosine similarity. Responses are role-sensitive. Source document chips appear below replies. Conversation history persists across sessions with rolling compaction at 20 messages. Per-user daily message limit enforced server-side.
+---
 
-**Transactional actions** — submit/cancel leave, clock in/out, approve/reject team leave — require an explicit confirmation step. The assistant presents a summary card; the user taps Confirm. Server re-validates every action at execution time. Idempotency prevents double-submission. Every AI-executed action writes an `audit_logs` row (`source = ai_assistant`). Policy documents cannot instruct the assistant to take actions (prompt-injection guard).
+## AI Assistant — Agentic RAG
+
+MyHR ships a full **agentic RAG assistant** at `/ai/chat`. It combines live HR data retrieval, semantic knowledge base search, and tool-calling execution — all in a single conversational interface scoped to the authenticated user's role.
+
+### Architecture
+
+```
+User message
+     │
+     ├─► Live HR context injection (parallel Supabase queries)
+     │     leave balances · attendance · payslips · leave types
+     │     active requests · today's clock status · calendar events
+     │     team pending leave (managers) · employee list (HR admins)
+     │
+     ├─► Multi-turn RAG retrieval (Voyage AI voyage-large-2 → pgvector)
+     │     Embeds: previous user message + current message (better follow-up recall)
+     │     cosine similarity threshold: 0.72 · top-5 chunks returned
+     │     source document chips surfaced in the UI per reply
+     │
+     └─► Claude haiku-4-5 with tool-calling
+           system prompt cached (ephemeral) · 0.3 temperature
+           read-only tools execute immediately
+           transactional tools → confirmation card → ai-confirm-action Edge Function
+```
+
+### Tool Catalog
+
+**Read-only tools** (execute immediately, no confirmation step):
+
+| Tool | Who can use |
+|---|---|
+| `get_my_onboarding_progress` | All roles |
+| `get_employee_onboarding_progress` | Managers, HR Admins |
+| `get_all_onboarding_progress` | HR Admins only |
+| `get_attendance_report` | Scoped by role (self / team / all) |
+| `get_employees_without_leave_credits` | HR Admins only |
+
+**Transactional tools** (require explicit user confirmation before execution):
+
+| Tool | Who can use |
+|---|---|
+| `submit_leave_request` | All roles |
+| `endorse_leave_request` | All roles |
+| `cancel_leave_request` | All roles |
+| `clock_in` / `clock_out` | All roles |
+| `approve_leave` / `reject_leave` | Managers, HR Admins |
+| `submit_leave_request_for_employee` | HR Admins only |
+| `allocate_leave_credits` | HR Admins only |
+
+### Two-Step Confirmation Flow
+
+Transactional actions are never executed speculatively. The flow is:
+
+1. Claude proposes an action with a human-readable summary card
+2. User reviews and taps **Confirm**
+3. `ai-confirm-action` Edge Function re-validates auth, role, and idempotency before executing the underlying RPC
+4. Audit log row written with `source = ai_assistant`
+
+Idempotency is enforced via JSONB lookup on `audit_logs.before` — double-confirm is a no-op.
+
+### Leave Workflow via Chat
+
+Employees follow a two-step leave workflow through conversation:
+
+1. **Draft** — `submit_leave_request` saves a draft (not yet in the approval queue)
+2. **Endorse** — `endorse_leave_request` sends the draft to HR Checker 1 for approval
+
+The assistant enforces date-direction rules per leave type (`past` / `future` / `any`), advance-notice windows, and balance checks. When balance is insufficient, No Pay Leave is proactively suggested.
+
+### Security Guardrails
+
+- **Prompt injection protection** — policy document content is injected as data only and cannot instruct the assistant to execute actions
+- **Role-scoped context** — employees only see their own data; managers see their team; HR Admins see org-wide aggregates
+- **Server-side re-validation** — every confirmed action re-checks JWT, role, and permissions at execution time; client context is untrusted
+- **Audit trail** — every AI-executed action writes an immutable `audit_logs` row
+- **Rate limiting** — per-user daily message limit configurable in `company_settings`
+- **Conversation compaction** — rolling window of 35 messages bounds token cost for long threads
+
+---
 
 ## Role Matrix
 
@@ -58,12 +135,15 @@ All authenticated users interact with an HR assistant at `/ai/chat`. Answers use
 | View own profile / directory | ✅ | ✅ | ✅ | ✅ |
 | Clock in / out | ✅ | ✅ | ✅ | ✅ |
 | Apply for leave | ✅ | ✅ | ✅ | ✅ |
+| AI assistant (read + transact own data) | ✅ | ✅ | ✅ | ✅ |
 | Approve / reject team leave | — | ✅ | ✅ | ✅ |
 | View team attendance board | — | ✅ | ✅ | ✅ |
+| AI attendance reports (team scope) | — | ✅ | ✅ | ✅ |
 | HR Admin dashboard & reports | — | — | ✅ | ✅ |
 | Add / edit / deactivate employees | — | — | ✅ | ✅ |
 | Configure leave types, holidays | — | — | ✅ | ✅ |
 | Manage knowledge base | — | — | ✅ | ✅ |
+| AI: file leave for employee, allocate credits | — | — | ✅ | ✅ |
 | Company settings | — | — | — | ✅ |
 
 ## Project Structure
@@ -76,6 +156,8 @@ src/
   hooks/              # Custom React hooks
 supabase/
   functions/          # Edge Functions (Deno)
+    ai-chat/          # Agentic RAG + tool-calling assistant
+    ai-confirm-action/# Transactional action executor with idempotency
   migrations/         # SQL migrations (11 phases)
 public/               # Static assets, PWA manifest
 docs/
@@ -90,7 +172,7 @@ docs/
 ### Prerequisites
 - Node.js 18+
 - A Supabase project (free tier works)
-- OpenAI API key (embeddings)
+- Voyage AI API key (embeddings)
 - Anthropic API key (AI assistant)
 - SendGrid account with Inbound Parse configured (payslip feature)
 - Resend account (transactional email)
@@ -115,8 +197,8 @@ VITE_SUPABASE_ANON_KEY=<anon-key>
 Supabase Edge Function secrets (set via `supabase secrets set`):
 
 ```
-OPENAI_API_KEY
 ANTHROPIC_API_KEY
+VOYAGE_API_KEY
 RESEND_API_KEY
 PAYSLIP_WEBHOOK_SECRET
 SENDGRID_API_KEY        # optional — for SPF/DKIM validation
@@ -151,3 +233,4 @@ npm run test:e2e     # Playwright E2E tests
 - Payslip HTML is rendered in a maximally restricted `sandbox=""` iframe with a `default-src 'none'` CSP meta tag.
 - The AI assistant cannot be prompted by document content to execute actions (retrieved text is data-only).
 - Service role key is never exposed to the browser — only used inside Edge Functions after JWT + role verification.
+- AI-executed actions are re-validated server-side at execution time; proposed action context from the client is untrusted.
