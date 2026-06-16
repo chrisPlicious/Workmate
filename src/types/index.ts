@@ -3,6 +3,7 @@ export * from './attendance'
 export * from './notifications'
 export * from './onboarding'
 export * from './ai'
+export * from './calendar'
 
 export type UserRole = 'employee' | 'manager' | 'hr_admin' | 'ceo' | 'super_admin'
 

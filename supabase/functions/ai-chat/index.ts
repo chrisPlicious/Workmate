@@ -29,6 +29,8 @@ interface LeaveType {
   name: string
   allows_half_day: boolean
   date_direction: string
+  min_advance_days: number
+  requires_credits: boolean
 }
 
 interface PendingLeaveRequest {
@@ -93,6 +95,13 @@ interface EmployeeListItem {
   full_name: string
 }
 
+interface CalendarRow {
+  holiday_date: string
+  name: string
+  event_type: string
+  is_tentative: boolean
+}
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -132,20 +141,29 @@ LEAVE TIME-WINDOW MODEL:
 
 DATE DIRECTION RULES (per leave type — shown in hr_context):
 - date_direction = "past"   → start_date must be today or earlier (use for Sick Leave, Emergency Leave).
-- date_direction = "future" → start_date must be today or later (use for Vacation Leave).
+- date_direction = "future" → start_date must be at least min_advance_days calendar days from today. If min_advance_days = 0, today is the earliest. If min_advance_days = 3 (Vacation Leave), the earliest start_date is today + 3 days — so filing today means the soonest allowed date is 3 days from now.
 - date_direction = "any"    → no date restriction.
-- If the user specifies a date that violates the leave type's direction, refuse the date and explain the rule before asking for a valid date.
+- If the user specifies a date that violates the leave type's direction or advance-notice window, refuse the date and explain the rule before asking for a valid date.
+
+NO PAY LEAVE (NPL) RULES:
+- No Pay Leave has requires_credits: false — it requires NO leave balance. Any employee can file it at any time regardless of their remaining credits.
+- date_direction = "any": NPL can be filed for past, present, or future dates with no restriction.
+- Purpose: employees file NPL when they have exhausted all other leave credits, so they are not marked as AWOL (absent without leave). It results in unpaid absence.
+- When a user has zero or insufficient balance on other leave types for their requested dates, proactively suggest No Pay Leave as an option.
+- Treat NPL the same as any other leave type for the submission workflow (submit draft → endorse → approval chain).
+- NPL does NOT appear in leave credit reports — it has no credits to allocate.
 
 READ-ONLY TOOLS (execute immediately — no confirmation needed):
 - get_my_onboarding_progress: get your own onboarding task list and completion status
 - get_employee_onboarding_progress: get a specific employee's onboarding progress (managers/HR only; use employee_id from the employees list in hr_context)
 - get_all_onboarding_progress: get all employees' onboarding completion overview (HR Admin only)
 - get_attendance_report: get an attendance report for a date range. ALWAYS ask TWO clarifying questions before calling: (1) which employees — specific person(s), or confirm "all" within their scope; (2) date range or a specific date. Role scope is enforced server-side.
+- get_employees_without_leave_credits: list active employees missing leave credits for a year and/or leave type (HR Admin only). Call ONLY when HR explicitly asks to see or list which employees are missing credits (e.g. "show me employees without credits", "who hasn't been allocated leave"). Do NOT call for general policy questions, even if leave credits are mentioned in passing.
 
 READ-ONLY RULES:
 - Answer ONLY from the provided hr_context and policy_context. Never fabricate numbers or policy details.
 - If information is not available, say clearly: "I don't have that information."
-- When answering policy questions, cite the source document name.
+- Cite the source document name ONLY if you directly used content from policy_context to form your answer. If you answered from hr_context alone or from built-in knowledge, do NOT mention any document name.
 
 ROLE RULES:
 - Employee: own data only
@@ -158,6 +176,13 @@ When HR asks to file leave for an employee, gather: employee name (resolve to ID
 
 LEAVE CREDIT ALLOCATION FLOW:
 When HR asks to allocate/set/update leave credits, gather: employee name (resolve to ID), leave type (resolve to ID from leave types list), year (default current year if not specified), entitled hours. Confirm before calling allocate_leave_credits.
+
+COMPANY CALENDAR RULES:
+- You have access to N-PAX's company calendar including holidays, paydays, and corporate events.
+- Legal holidays and special holidays are non-working days; do NOT count them as working days when calculating leave hours.
+- Corporate events and paydays are informational only — those dates are still working days.
+- When asked about upcoming holidays, paydays, or company events, reference the calendar data in hr_context.
+- Tentative holidays should be noted as "tentative" in your answers.
 
 Keep responses concise and professional but approachable.`
 
@@ -316,9 +341,41 @@ const TOOLS: Anthropic.Tool[] = [
       required: ['start_date', 'end_date', 'scope_label'],
     },
   },
+  {
+    name: 'get_employees_without_leave_credits',
+    description: 'List active employees who have no leave credits (entitled_hours = 0 or missing) for a given year and optional leave type. HR Admin / Super Admin only. Call ONLY when HR explicitly asks to see or list employees missing credits — not for general questions about leave types or policy.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        year: { type: 'number', description: 'Year to check (defaults to current year)' },
+        leave_type_id: { type: 'string', description: 'Optional: UUID of a specific leave type to filter by (from leave types list in hr_context)' },
+        leave_type_name: { type: 'string', description: 'Human-readable leave type name for display' },
+      },
+      required: [],
+    },
+  },
 ]
 
-const READ_ONLY_TOOLS = new Set(['get_my_onboarding_progress', 'get_employee_onboarding_progress', 'get_all_onboarding_progress', 'get_attendance_report'])
+const READ_ONLY_TOOLS = new Set(['get_my_onboarding_progress', 'get_employee_onboarding_progress', 'get_all_onboarding_progress', 'get_attendance_report', 'get_employees_without_leave_credits'])
+
+// --- Retry helper ---
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  { attempts = 3, baseDelayMs = 200 }: { attempts?: number; baseDelayMs?: number } = {},
+): Promise<T> {
+  let lastErr: unknown
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      lastErr = err
+      if (i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, baseDelayMs * Math.pow(3, i)))
+      }
+    }
+  }
+  throw lastErr
+}
 
 async function embedQuery(text: string, apiKey: string): Promise<number[]> {
   const res = await fetch('https://api.voyageai.com/v1/embeddings', {
@@ -560,6 +617,79 @@ async function executeReadOnlyTool(
       return lines.join('\n')
     }
 
+    case 'get_employees_without_leave_credits': {
+      if (userRole !== 'hr_admin' && userRole !== 'super_admin') {
+        return 'Access denied. Only HR admins can view leave credit status.'
+      }
+
+      const year = (toolInput.year as number | undefined) ?? new Date().getFullYear()
+      const filterLeaveTypeId = toolInput.leave_type_id as string | undefined
+      const filterLeaveTypeName = toolInput.leave_type_name as string | undefined
+
+      // NPL and other credit-free leave types are excluded — they have no credits to allocate
+      if (filterLeaveTypeId) {
+        const { data: ltCheck } = await supabaseAdmin
+          .from('leave_types').select('requires_credits').eq('id', filterLeaveTypeId).single()
+        if (ltCheck && ltCheck.requires_credits === false) {
+          return `No Pay Leave and other credit-free leave types do not require credit allocation — all employees can file them without a balance.`
+        }
+      }
+
+      const [empRes, ltRes] = await Promise.all([
+        supabaseAdmin.from('users').select('id, full_name').eq('is_active', true).order('full_name'),
+        filterLeaveTypeId
+          ? supabaseAdmin.from('leave_types').select('id, name').eq('id', filterLeaveTypeId).eq('is_active', true).eq('requires_credits', true)
+          : supabaseAdmin.from('leave_types').select('id, name').eq('is_active', true).eq('requires_credits', true).order('name'),
+      ])
+
+      const employees = (empRes.data ?? []) as EmployeeListItem[]
+      const leaveTypesList = (ltRes.data ?? []) as { id: string; name: string }[]
+
+      if (employees.length === 0) return 'No active employees found.'
+      if (leaveTypesList.length === 0) return 'No leave types found.'
+
+      let balancesQuery = supabaseAdmin
+        .from('leave_balances')
+        .select('user_id, leave_type_id, entitled_hours')
+        .eq('year', year)
+        .gt('entitled_hours', 0)
+
+      if (filterLeaveTypeId) {
+        balancesQuery = balancesQuery.eq('leave_type_id', filterLeaveTypeId)
+      }
+
+      const { data: balances } = await balancesQuery
+      const allocatedSet = new Set((balances ?? []).map((b) => `${b.user_id}|${b.leave_type_id}`))
+
+      const lines: string[] = []
+
+      if (filterLeaveTypeId) {
+        const ltName = filterLeaveTypeName ?? leaveTypesList[0]?.name ?? filterLeaveTypeId
+        const missing = employees.filter((e) => !allocatedSet.has(`${e.id}|${filterLeaveTypeId}`))
+        if (missing.length === 0) {
+          return `All ${employees.length} active employees have ${ltName} credits for ${year}.`
+        }
+        lines.push(`Employees without ${ltName} credits for ${year} (${missing.length} of ${employees.length}):`)
+        for (const e of missing) lines.push(`  - ${e.full_name}`)
+      } else {
+        lines.push(`Employees missing leave credits for ${year}:`)
+        let totalMissing = 0
+        for (const lt of leaveTypesList) {
+          const missing = employees.filter((e) => !allocatedSet.has(`${e.id}|${lt.id}`))
+          if (missing.length > 0) {
+            totalMissing += missing.length
+            lines.push(`\n${lt.name} (${missing.length} of ${employees.length} employees missing):`)
+            for (const e of missing) lines.push(`  - ${e.full_name}`)
+          }
+        }
+        if (totalMissing === 0) {
+          return `All ${employees.length} active employees have leave credits for all leave types in ${year}.`
+        }
+      }
+
+      return lines.join('\n')
+    }
+
     default:
       return `Unknown tool: ${toolName}`
   }
@@ -666,13 +796,15 @@ Deno.serve(async (req) => {
     if (conv) history = conv.messages as typeof history
   }
 
-  // Rolling summary compaction: keep last 20 messages
-  if (history.length > 20) {
-    history = history.slice(-20)
+  // Rolling summary compaction: keep last 35 messages
+  if (history.length > 35) {
+    history = history.slice(-35)
   }
 
   const today = new Date().toISOString().split('T')[0]
   const isManagerOrAbove = profile.role === 'manager' || profile.role === 'hr_admin' || profile.role === 'super_admin'
+
+  const currentYear = new Date().getFullYear()
 
   // Fetch all HR context in parallel
   const [
@@ -682,12 +814,13 @@ Deno.serve(async (req) => {
     { data: leaveTypes },
     { data: myPendingRequests },
     { data: todayAttendance },
+    { data: calendarEvents },
   ] = await Promise.all([
     supabaseAdmin
       .from('leave_balances')
       .select('entitled_hours, used_hours, pending_hours, leave_types(name)')
       .eq('user_id', profile.id)
-      .eq('year', new Date().getFullYear()),
+      .eq('year', currentYear),
     supabaseAdmin
       .from('attendance_logs')
       .select('work_date, clock_in_at, clock_out_at, status')
@@ -703,7 +836,7 @@ Deno.serve(async (req) => {
       .limit(3),
     supabaseAdmin
       .from('leave_types')
-      .select('id, name, allows_half_day, date_direction')
+      .select('id, name, allows_half_day, date_direction, min_advance_days, requires_credits')
       .eq('is_active', true)
       .order('name'),
     supabaseAdmin
@@ -718,6 +851,12 @@ Deno.serve(async (req) => {
       .eq('user_id', profile.id)
       .eq('work_date', today)
       .maybeSingle(),
+    supabaseAdmin
+      .from('calendar')
+      .select('holiday_date, name, event_type, is_tentative')
+      .gte('holiday_date', `${currentYear}-01-01`)
+      .lte('holiday_date', `${currentYear}-12-31`)
+      .order('holiday_date'),
   ])
 
   // Manager/HR: fetch employee list so Claude can resolve names to IDs for onboarding tools
@@ -762,6 +901,10 @@ Deno.serve(async (req) => {
   }
 
   // Build HR context string
+  const calendarText = ((calendarEvents ?? []) as CalendarRow[])
+    .map((e) => `${e.holiday_date} ${e.name} (${e.event_type})${e.is_tentative ? ' (tentative)' : ''}`)
+    .join('\n') || 'No calendar events.'
+
   const leaveText = ((leaveBalances ?? []) as LeaveBalance[])
     .map((b) => {
       const remaining = b.entitled_hours - b.used_hours - b.pending_hours
@@ -779,7 +922,11 @@ Deno.serve(async (req) => {
     .join('\n') || 'No payslip notifications found.'
 
   const leaveTypesText = ((leaveTypes ?? []) as LeaveType[])
-    .map((t) => `- ${t.name} (id: ${t.id}, date_direction: ${t.date_direction})`)
+    .map((t) => {
+      const advanceNote = t.min_advance_days > 0 ? `, min_advance_days: ${t.min_advance_days}` : ''
+      const creditsNote = !t.requires_credits ? ', requires_credits: false (no balance needed — file anytime)' : ''
+      return `- ${t.name} (id: ${t.id}, date_direction: ${t.date_direction}${advanceNote}${creditsNote})`
+    })
     .join('\n') || 'No leave types available.'
 
   const LEAVE_STATUS_LABEL: Record<string, string> = {
@@ -802,7 +949,7 @@ Deno.serve(async (req) => {
   let hrContext = `Employee: ${profile.full_name} (${profile.role})
 Today: ${today}
 
-Leave Balances (${new Date().getFullYear()}):
+Leave Balances (${currentYear}):
 ${leaveText}
 
 Available Leave Types (use these IDs for submit_leave_request):
@@ -817,7 +964,10 @@ Recent Attendance (last 7 days):
 ${attendText}
 
 Recent Payslip Notifications:
-${payslipText}`
+${payslipText}
+
+Company Calendar (${currentYear}):
+${calendarText}`
 
   if (teamPendingLeave.length > 0) {
     hrContext += `\n\nTeam Pending Leave Requests (use IDs for approve_leave/reject_leave):\n` +
@@ -832,12 +982,32 @@ ${payslipText}`
   }
 
   // Vector similarity search for relevant policy chunks
-  const queryEmbedding = await embedQuery(message, voyageKey)
-  const { data: chunks } = await supabaseAdmin.rpc('match_knowledge_chunks', {
-    query_embedding: queryEmbedding,
-    match_threshold: 0.3,
-    match_count: 5,
-  })
+  // Multi-turn RAG: include previous user message for better follow-up retrieval
+  const prevUserMsg = [...history].reverse().find((m) => m.role === 'user')?.content
+  const embeddingInput = prevUserMsg ? `${prevUserMsg}\n${message}` : message
+
+  let queryEmbedding: number[]
+  try {
+    queryEmbedding = await withRetry(() => embedQuery(embeddingInput, voyageKey))
+  } catch {
+    queryEmbedding = []
+  }
+
+  let chunks: MatchedChunk[] | null = null
+  if (queryEmbedding.length > 0) {
+    try {
+      const { data: rpcChunks } = await withRetry(() =>
+        supabaseAdmin.rpc('match_knowledge_chunks', {
+          query_embedding: queryEmbedding,
+          match_threshold: 0.72,
+          match_count: 5,
+        })
+      )
+      chunks = rpcChunks
+    } catch {
+      chunks = null
+    }
+  }
 
   let policyContext = ''
   const sources: Array<{ doc_title: string; doc_label: string }> = []
@@ -845,13 +1015,19 @@ ${payslipText}`
   if (chunks && chunks.length > 0) {
     policyContext = (chunks as MatchedChunk[])
       .map((c) => {
+        return `[${c.doc_title}]\n${c.content}`
+      })
+      .join('\n\n---\n\n')
+
+    // Only populate sources when chunks were actually injected into policy_context
+    if (policyContext) {
+      for (const c of chunks as MatchedChunk[]) {
         const srcKey = `${c.doc_title}|${c.doc_label}`
         if (!sources.find((s) => `${s.doc_title}|${s.doc_label}` === srcKey)) {
           sources.push({ doc_title: c.doc_title, doc_label: c.doc_label })
         }
-        return `[${c.doc_title}]\n${c.content}`
-      })
-      .join('\n\n---\n\n')
+      }
+    }
   }
 
   // Build Claude messages
@@ -872,9 +1048,10 @@ ${payslipText}`
   ]
 
   // Use sonnet for tool-calling accuracy (per Phase 10 plan notes)
-  const response = await anthropic.messages.create({
+  const response = await withRetry(() => anthropic.messages.create({
     model: 'claude-haiku-4-5-20251001',
     max_tokens: 1024,
+    temperature: 0.3,
     system: [
       {
         type: 'text',
@@ -884,7 +1061,7 @@ ${payslipText}`
     ],
     tools: TOOLS,
     messages,
-  })
+  }))
 
   // Extract text and ALL tool_use blocks
   const textBlock = response.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
@@ -919,13 +1096,14 @@ ${payslipText}`
       { role: 'user', content: toolResults },
     ]
 
-    const response2 = await anthropic.messages.create({
+    const response2 = await withRetry(() => anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
+      temperature: 0.3,
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       tools: TOOLS,
       messages: messagesWithResult,
-    })
+    }))
 
     const textBlock2 = response2.content.find((b): b is Anthropic.TextBlock => b.type === 'text')
     reply = textBlock2?.text ?? toolResults.map((r) => r.content).join('\n\n')

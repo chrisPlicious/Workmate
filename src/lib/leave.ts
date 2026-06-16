@@ -215,10 +215,12 @@ export async function getAllLeaveRequests(status?: LeaveRequest['status']): Prom
 export async function listHolidays(year?: number): Promise<Holiday[]> {
   const y = year ?? new Date().getFullYear()
   const { data, error } = await supabase
-    .from('holidays')
+    .from('calendar')
     .select('*')
     .gte('holiday_date', `${y}-01-01`)
     .lte('holiday_date', `${y}-12-31`)
+    // Only legal/special holidays are non-working; paydays and corporate events are working days
+    .in('event_type', ['legal_holiday', 'special_holiday'])
     .order('holiday_date')
   if (error) throwPg(error)
   return (data ?? []) as Holiday[]
@@ -291,13 +293,25 @@ export function calculateLeaveHours(
 
 /**
  * Returns {min?, max?} date bounds for a date input based on leave type date_direction.
- * 'past'   → max = today (no future dates)
- * 'future' → min = today (no past dates)
- * 'any'    → no restriction
+ * 'past'              → max = today (no future dates)
+ * 'future', advance=0 → min = today
+ * 'future', advance=N → min = today + N days (e.g. Vacation Leave requires 3 days advance)
+ * 'any'               → no restriction
  */
-export function dateBoundsFor(direction: 'past' | 'future' | 'any'): { min?: string; max?: string } {
-  const today = new Date().toISOString().slice(0, 10)
-  if (direction === 'past') return { max: today }
-  if (direction === 'future') return { min: today }
+export function dateBoundsFor(
+  direction: 'past' | 'future' | 'any',
+  minAdvanceDays = 0,
+): { min?: string; max?: string } {
+  const today = new Date()
+  const todayStr = today.toISOString().slice(0, 10)
+  if (direction === 'past') return { max: todayStr }
+  if (direction === 'future') {
+    if (minAdvanceDays > 0) {
+      const min = new Date(today)
+      min.setDate(min.getDate() + minAdvanceDays)
+      return { min: min.toISOString().slice(0, 10) }
+    }
+    return { min: todayStr }
+  }
   return {}
 }

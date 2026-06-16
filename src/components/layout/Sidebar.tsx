@@ -28,6 +28,7 @@ type NavEntry = NavFlat | NavGroup
 const NAV_STRUCTURE: NavEntry[] = [
   { kind: 'item', label: 'Dashboard', icon: 'home', to: '/', minRole: 'employee' },
   { kind: 'item', label: 'Directory', icon: 'people', to: '/directory', minRole: 'employee' },
+  { kind: 'item', label: 'Calendar', icon: 'calendar_month', to: '/calendar', minRole: 'employee' },
   { kind: 'item', label: 'Notifications', icon: 'notifications', to: '/notifications', minRole: 'employee' },
   { kind: 'item', label: 'AI Assistant', icon: 'auto_awesome', to: '/ai/chat', minRole: 'employee' },
   {
@@ -129,8 +130,8 @@ export default function Sidebar() {
     <aside className="flex w-[240px] shrink-0 flex-col glass z-20 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
       {/* Brand */}
       <div className="flex items-center gap-3 border-b border-white/30 px-5 py-5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-sm">
-          <span className="text-xs font-black text-white font-display">HR</span>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-9 w-9 object-contain" />
         </div>
         <div className="min-w-0">
           <p className="truncate text-base font-bold text-on-surface font-display tracking-tight">MyHR</p>

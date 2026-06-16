@@ -16,6 +16,8 @@ export interface LeaveType {
   requires_attachment: boolean
   is_active: boolean
   date_direction: 'past' | 'future' | 'any'
+  min_advance_days: number
+  requires_credits: boolean
   created_at: string
   updated_at: string
 }

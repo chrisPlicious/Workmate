@@ -61,7 +61,7 @@ export default function FileLeaveForEmployeePage() {
     : null
 
   const direction = selectedType?.date_direction ?? 'any'
-  const dateBounds = dateBoundsFor(direction)
+  const dateBounds = dateBoundsFor(direction, selectedType?.min_advance_days ?? 0)
 
   const timeInvalid = endTime <= startTime
   const previewHours =

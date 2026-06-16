@@ -303,7 +303,7 @@ export default function KnowledgeBasePage() {
                   aria-label="Embed document for AI search"
                   title={chunkCounts[doc.id] > 0 ? 'Re-embed document' : 'Embed document'}
                 >
-                  <span className={`material-symbols-outlined text-base ${embedding === doc.id ? 'animate-spin' : ''}`}>
+                  <span className={`material-symbols-outlined text-base ${embedding === doc.id ? 'animate-spin' : chunkCounts[doc.id] > 0 ? 'text-green-500' : ''}`}>
                     {embedding === doc.id ? 'progress_activity' : 'neurology'}
                   </span>
                 </button>

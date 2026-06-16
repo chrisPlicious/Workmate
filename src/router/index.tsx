@@ -34,6 +34,7 @@ const EmployeeLeavePickerPage = lazy(() => import('@/pages/hr-admin/EmployeeLeav
 const LeaveCreditsPage = lazy(() => import('@/pages/hr-admin/LeaveCreditsPage'))
 const FileLeaveForEmployeePage = lazy(() => import('@/pages/hr-admin/FileLeaveForEmployeePage'))
 const AiChatPage = lazy(() => import('@/pages/ai/AiChatPage'))
+const CalendarPage = lazy(() => import('@/pages/CalendarPage'))
 
 const ROLE_HOME: Record<UserRole, string> = {
   employee: '/employee/dashboard',
@@ -171,6 +172,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoading />}>
                     <AiChatPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: '/calendar',
+                element: (
+                  <Suspense fallback={<PageLoading />}>
+                    <CalendarPage />
                   </Suspense>
                 ),
               },

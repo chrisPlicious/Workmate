@@ -8,8 +8,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const CHUNK_SIZE = 1500
-const CHUNK_OVERLAP = 200
+// Increased from 1500/200 to preserve more long-range context.
+// NOTE: existing documents must be re-embedded for this to take effect.
+const CHUNK_SIZE = 2000
+const CHUNK_OVERLAP = 300
 
 function chunkText(text: string): string[] {
   const chunks: string[] = []

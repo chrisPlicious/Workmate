@@ -54,14 +54,15 @@ export default function LoginPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/65 pointer-events-none" />
 
         {/* Brand mark — top left */}
-        <div className="absolute top-8 left-8 z-10 flex items-center gap-2.5">
+        {/* <div className="absolute top-8 left-8 z-10 flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 border border-white/25">
-            <span className="material-symbols-outlined text-white" style={{ fontSize: 18 }}>
-              assured_workload
+            <span>
+              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-9 w-9 object-contain" />
             </span>
           </div>
+          
           <span className="font-display text-lg font-bold tracking-tight text-white">MyHR</span>
-        </div>
+        </div> */}
 
         {/* Trust card — bottom left */}
         <div className="absolute bottom-10 left-8 right-8 z-10">
@@ -95,13 +96,13 @@ export default function LoginPage() {
         <div className="w-full max-w-sm login-panel-in">
 
           {/* Mobile logo (hidden on lg+) */}
-          <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-md shadow-primary/20">
-              <span className="material-symbols-outlined text-white" style={{ fontSize: 18 }}>
-                assured_workload
-              </span>
-            </div>
+          {/* <div className="mb-6 flex items-center gap-2.5 lg:hidden">
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-9 w-9 object-contain" />
             <span className="font-display text-lg font-bold tracking-tight text-on-surface">MyHR</span>
+          </div> */}
+
+          <div className="flex items-center justify-center">
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-24 w-24 object-contain mb-6 lg:mb-12" />
           </div>
 
           {/* Heading */}
@@ -197,7 +198,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
                 <span className="material-symbols-outlined icon-sm animate-spin">progress_activity</span>
