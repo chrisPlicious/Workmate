@@ -159,15 +159,20 @@ export default function AiChatPage() {
       }
     }
 
-    setPendingActions([])
-    const lines = results.map((r) => `${r.success ? '✅' : '❌'} ${r.message}`).join('\n')
-    setMessages((prev) => [
-      ...prev,
-      { role: 'assistant', content: lines, created_at: new Date().toISOString() },
-    ])
     const failed = results.filter((r) => !r.success)
-    if (failed.length > 0) {
-      setError(`${failed.length} action(s) failed. See details above.`)
+    if (failed.length === results.length) {
+      // All failed — keep card visible so user can retry
+      setError(failed.length === 1 ? failed[0].message : `${failed.length} action(s) failed.`)
+    } else {
+      setPendingActions([])
+      const lines = results.map((r) => `${r.success ? '✅' : '❌'} ${r.message}`).join('\n')
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: lines, created_at: new Date().toISOString() },
+      ])
+      if (failed.length > 0) {
+        setError(`${failed.length} action(s) failed.`)
+      }
     }
     setConfirming(false)
   }
