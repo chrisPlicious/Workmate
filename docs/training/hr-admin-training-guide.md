@@ -1,4 +1,4 @@
-# MyHR — HR Admin Training Guide
+# Workmate — HR Admin Training Guide
 
 > Audience: HR Administrators and Super Admins  
 > Last updated: 2026-06-09
@@ -7,7 +7,7 @@
 
 ## 1. Signing In
 
-1. Open the MyHR URL in your browser (Chrome, Firefox, or Safari recommended).
+1. Open the Workmate URL in your browser (Chrome, Firefox, or Safari recommended).
 2. Enter your **email** and **password**, then click **Sign In**.
 3. You are redirected to the **HR Admin Dashboard** automatically.
 4. To sign out: click your avatar (top-right) → **Sign out**.

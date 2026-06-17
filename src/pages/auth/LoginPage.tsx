@@ -57,11 +57,11 @@ export default function LoginPage() {
         {/* <div className="absolute top-8 left-8 z-10 flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 border border-white/25">
             <span>
-              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-9 w-9 object-contain" />
+              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Workmate" className="h-9 w-9 object-contain" />
             </span>
           </div>
-          
-          <span className="font-display text-lg font-bold tracking-tight text-white">MyHR</span>
+
+          <span className="font-display text-lg font-bold tracking-tight text-white">Workmate</span>
         </div> */}
 
         {/* Trust card — bottom left */}
@@ -97,12 +97,12 @@ export default function LoginPage() {
 
           {/* Mobile logo (hidden on lg+) */}
           {/* <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-9 w-9 object-contain" />
-            <span className="font-display text-lg font-bold tracking-tight text-on-surface">MyHR</span>
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Workmate" className="h-9 w-9 object-contain" />
+            <span className="font-display text-lg font-bold tracking-tight text-on-surface">Workmate</span>
           </div> */}
 
           <div className="flex items-center justify-center">
-            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-24 w-24 object-contain mb-6 lg:mb-12" />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Workmate" className="h-24 w-24 object-contain mb-6 lg:mb-12" />
           </div>
 
           {/* Heading */}
@@ -215,7 +215,7 @@ export default function LoginPage() {
           </p>
 
           <p className="mt-5 text-center text-[11px] text-outline">
-            © {new Date().getFullYear()} MyHR · {ROLE_LABELS.employee} Portal
+            © {new Date().getFullYear()} Workmate · {ROLE_LABELS.employee} Portal
           </p>
         </div>
       </div>

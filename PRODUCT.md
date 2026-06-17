@@ -18,7 +18,7 @@ Context: Philippine companies, SME to mid-enterprise scale. HR data is sensitive
 
 ## Product Purpose
 
-MyHR is a complete HR management platform that eliminates paper-based HR workflows for Philippine companies. It covers attendance tracking, leave management, employee directory, onboarding, payslips, and an AI assistant that can both answer HR questions and execute transactions (submit leave, clock in) on behalf of employees.
+Workmate is a complete HR management platform that eliminates paper-based HR workflows for Philippine companies. It covers attendance tracking, leave management, employee directory, onboarding, payslips, and an AI assistant that can both answer HR questions and execute transactions (submit leave, clock in) on behalf of employees.
 
 Success looks like: employees handle every HR task without emailing HR directly, admins have real-time visibility into their workforce, and nothing requires a printed form.
 

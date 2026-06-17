@@ -1,4 +1,4 @@
-# Plan — MyHR (Web-Only, Responsive)
+# Plan — Workmate (Web-Only, Responsive)
 
 ## Problem Statement
 
@@ -415,7 +415,7 @@ Acceptance criteria:
 
 ## Claude Design Prompt
 
-App name: MyHR — A modern, responsive web HR platform (installable PWA) that consolidates leave management, attendance tracking, payslip access, onboarding, and an AI-driven Knowledge Assistant into a single company-owned web app for 200–1,000 employees. Works on any modern browser; employees use the responsive phone-browser view, admins/managers use the desktop dashboard layout. No native mobile app.
+App name: Workmate — A modern, responsive web HR platform (installable PWA) that consolidates leave management, attendance tracking, payslip access, onboarding, and an AI-driven Knowledge Assistant into a single company-owned web app for 200–1,000 employees. Works on any modern browser; employees use the responsive phone-browser view, admins/managers use the desktop dashboard layout. No native mobile app.
 
 Screens to include:
 1. Login screen (email + password, company logo placeholder)

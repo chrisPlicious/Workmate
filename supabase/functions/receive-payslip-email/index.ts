@@ -41,7 +41,7 @@ async function sendPayslipArrivalEmail(
 ) {
   const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
   if (!RESEND_API_KEY) return
-  const RESEND_FROM = Deno.env.get('RESEND_FROM_EMAIL') ?? 'MyHR <onboarding@resend.dev>'
+  const RESEND_FROM = Deno.env.get('RESEND_FROM_EMAIL') ?? 'Workmate <onboarding@resend.dev>'
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -52,7 +52,7 @@ async function sendPayslipArrivalEmail(
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
           <div style="background:#185FA5;border-radius:8px;padding:16px 20px;margin-bottom:20px;">
-            <span style="color:#fff;font-weight:700;font-size:16px;">MyHR</span>
+            <span style="color:#fff;font-weight:700;font-size:16px;">Workmate</span>
           </div>
           <h2 style="color:#185FA5;margin-top:0;">New Payslip Available</h2>
           <p style="color:#444;line-height:1.6;">Hi ${fullName},</p>
@@ -60,7 +60,7 @@ async function sendPayslipArrivalEmail(
             A payslip from <strong>${fromName}</strong> has arrived.<br/>
             Subject: <strong>${subject}</strong>
           </p>
-          <p style="color:#444;line-height:1.6;">View it securely in the MyHR app under <strong>Notifications</strong>.</p>
+          <p style="color:#444;line-height:1.6;">View it securely in the Workmate app under <strong>Notifications</strong>.</p>
           <hr style="border:none;border-top:1px solid #eee;margin:24px 0;" />
           <p style="color:#999;font-size:12px;">You received this because a payslip email was sent to your registered address.</p>
         </div>

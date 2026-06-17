@@ -1,4 +1,4 @@
-# MyHR
+# Workmate
 
 A full-featured HR management web application built for small-to-mid-size companies. Covers the complete employee lifecycle — from onboarding through daily attendance, leave management, payslip delivery, and AI-assisted HR workflows.
 

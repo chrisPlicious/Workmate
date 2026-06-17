@@ -219,7 +219,7 @@ export default function AiChatPage() {
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">auto_awesome</span>
           <div>
-            <h1 className="text-sm font-bold text-on-surface">MyHR Assistant</h1>
+            <h1 className="text-sm font-bold text-on-surface">Workmate Assistant</h1>
             <p className="text-xs text-on-surface-variant">AI-powered HR support</p>
           </div>
         </div>
@@ -283,7 +283,7 @@ export default function AiChatPage() {
                 {msg.role === 'assistant' && (
                   <div className="flex items-center gap-1 px-1">
                     <span className="material-symbols-outlined text-sm text-primary">auto_awesome</span>
-                    <span className="text-[10px] font-medium text-primary">MyHR Assistant</span>
+                    <span className="text-[10px] font-medium text-primary">Workmate Assistant</span>
                   </div>
                 )}
                 <div

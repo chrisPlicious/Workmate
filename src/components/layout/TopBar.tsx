@@ -36,7 +36,7 @@ export default function TopBar() {
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary shadow-sm">
               <span className="text-[10px] font-black text-white font-display">HR</span>
             </div>
-            <span className="text-base font-bold text-on-surface font-display">MyHR</span>
+            <span className="text-base font-bold text-on-surface font-display">Workmate</span>
           </div>
         )}
       </div>

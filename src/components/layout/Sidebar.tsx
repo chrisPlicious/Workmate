@@ -131,10 +131,10 @@ export default function Sidebar() {
       {/* Brand */}
       <div className="flex items-center gap-3 border-b border-white/30 px-5 py-5">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="MyHR" className="h-9 w-9 object-contain" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Workmate" className="h-9 w-9 object-contain" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold text-on-surface font-display tracking-tight">MyHR</p>
+          <p className="truncate text-base font-bold text-on-surface font-display tracking-tight">Workmate</p>
           <p className="truncate text-xs font-medium text-primary">Enterprise</p>
         </div>
       </div>

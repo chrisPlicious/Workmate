@@ -1,4 +1,4 @@
-# Project State — MyHR
+# Project State — Workmate
 > Live heartbeat. Owned by doc-writer and unlock-checker agents. Do not edit manually during active phases.
 > Last updated: 2026-06-02 (initialized)
 
@@ -7,7 +7,7 @@
 ## Current Status
 
 ```
-Project:        MyHR
+Project:        Workmate
 Current Phase:  11 (Final)
 Phase Status:   ✅ Pass — Project Complete 🎉
 Next Phase:     — (None — all 11 phases complete)

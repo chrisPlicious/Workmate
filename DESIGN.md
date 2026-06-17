@@ -1,5 +1,5 @@
 ---
-name: MyHR
+name: Workmate
 description: Enterprise HR management platform — attendance, leave, onboarding, and AI assistant for Philippine companies.
 colors:
   primary: "#116BF8"
@@ -100,17 +100,17 @@ components:
     padding: "2px 10px"
 ---
 
-# Design System: MyHR
+# Design System: Workmate
 
 ## 1. Overview
 
 **Creative North Star: "The Efficient Professional"**
 
-MyHR is built for people with work to do. HR admins process dozens of leave approvals, attendance records, and employee updates in a single session. Employees clock in, check balances, and file requests in seconds between other tasks. Every design decision is measured against one question: does this help the user complete their task faster, or does it get in the way?
+Workmate is built for people with work to do. HR admins process dozens of leave approvals, attendance records, and employee updates in a single session. Employees clock in, check balances, and file requests in seconds between other tasks. Every design decision is measured against one question: does this help the user complete their task faster, or does it get in the way?
 
 The visual language is confident and modern without being loud. A clean white card surface, a precise cobalt blue for primary actions, a soft frosted sidebar — these aren't decorative choices. They establish hierarchy and make the data scannable. Chrome (borders, shadows, blur) exists to separate surfaces, not to impress. Decoration that doesn't serve a navigational or informational purpose is cut.
 
-This system explicitly rejects the three aesthetics it was designed not to be: the dense, overwhelming interface of legacy enterprise HR (Workday, SAP SuccessFactors); the casual gray startup palette (Notion, Linear) that reads as unserious for sensitive HR data; and the playful consumer energy (Slack, Duolingo) that's wrong for a required workplace tool. MyHR is professional, precise, and fast.
+This system explicitly rejects the three aesthetics it was designed not to be: the dense, overwhelming interface of legacy enterprise HR (Workday, SAP SuccessFactors); the casual gray startup palette (Notion, Linear) that reads as unserious for sensitive HR data; and the playful consumer energy (Slack, Duolingo) that's wrong for a required workplace tool. Workmate is professional, precise, and fast.
 
 **Key Characteristics:**
 - White card surfaces on a soft blue-tinted page background — depth through tonal layering, not heavy shadows
@@ -274,7 +274,7 @@ Compact data cards with icon + label + big number.
 
 ### Don't:
 - **Don't** build what Workday built: dense nested navigation, screens that require three clicks to reach primary tasks, tables that overflow their containers. Legacy enterprise HR is the anti-reference by name.
-- **Don't** apply the generic SaaS palette (muted gray UI, hairline borders, Notion-style minimal layout). MyHR handles sensitive employee data — it must read as authoritative, not casual.
+- **Don't** apply the generic SaaS palette (muted gray UI, hairline borders, Notion-style minimal layout). Workmate handles sensitive employee data — it must read as authoritative, not casual.
 - **Don't** import Slack/Duolingo energy: playful illustrations, bright multi-color UI, emoji-as-data, gamification. This is a required workplace tool, not an opt-in product.
 - **Don't** use gradient-filled text (`background-clip: text` with a gradient). Color emphasis uses weight or solid color.
 - **Don't** add `border-left` accent stripes greater than 1px to cards, alerts, or callouts. Use a background tint or full border instead.

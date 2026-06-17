@@ -1,4 +1,4 @@
-# CLAUDE.md — MyHR
+# CLAUDE.md — Workmate
 > This file is read automatically at the start of every session.
 
 ---
@@ -6,7 +6,7 @@
 ## Project Config
 
 ```
-PROJECT_NAME:        MyHR
+PROJECT_NAME:        Workmate
 PROJECT_DESCRIPTION: 
 STACK_FRONTEND:      
 STACK_BACKEND:       

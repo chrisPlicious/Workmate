@@ -1,4 +1,4 @@
-name: Deploy MyHR
+name: Deploy Workmate
 
 on:
   workflow_run:

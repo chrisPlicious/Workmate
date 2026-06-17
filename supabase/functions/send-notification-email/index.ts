@@ -1,6 +1,6 @@
 // send-notification-email — triggered by Database Webhook on notifications INSERT
 // Configure in Supabase Dashboard: Database → Webhooks → notifications table → INSERT event
-// Required secrets: RESEND_API_KEY, RESEND_FROM_EMAIL (e.g. "MyHR <noreply@yourdomain.com>")
+// Required secrets: RESEND_API_KEY, RESEND_FROM_EMAIL (e.g. "Workmate <noreply@yourdomain.com>")
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
   }
 
   const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-  const RESEND_FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'MyHR <onboarding@resend.dev>'
+  const RESEND_FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'Workmate <onboarding@resend.dev>'
 
   if (!RESEND_API_KEY) {
     console.error('RESEND_API_KEY not configured')
@@ -82,13 +82,13 @@ Deno.serve(async (req) => {
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
           <div style="background:#185FA5;border-radius:8px;padding:16px 20px;margin-bottom:20px;">
-            <span style="color:#fff;font-weight:700;font-size:16px;">MyHR</span>
+            <span style="color:#fff;font-weight:700;font-size:16px;">Workmate</span>
           </div>
           <h2 style="color:#185FA5;margin-top:0;">${notification.title}</h2>
           <p style="color:#444;line-height:1.6;">${notification.body}</p>
           <hr style="border:none;border-top:1px solid #eee;margin:24px 0;" />
           <p style="color:#999;font-size:12px;">
-            You received this notification as a MyHR user.
+            You received this notification as a Workmate user.
           </p>
         </div>
       `,
