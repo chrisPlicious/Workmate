@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'MyHR',
-        short_name: 'MyHR',
+        name: 'Workmate',
+        short_name: 'Workmate',
         description: 'Enterprise Human Resources',
         theme_color: '#185FA5',
         background_color: '#ffffff',

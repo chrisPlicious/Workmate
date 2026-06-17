@@ -195,7 +195,7 @@ function ChatWidgetInner() {
           <div className="flex shrink-0 items-center justify-between border-b border-outline-variant bg-primary px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-white text-base">auto_awesome</span>
-              <span className="text-sm font-semibold text-white">MyHR Assistant</span>
+              <span className="text-sm font-semibold text-white">Workmate Assistant</span>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -406,7 +406,7 @@ function ChatWidgetInner() {
         onClick={() => setOpen((v) => !v)}
         className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:opacity-90 active:scale-95 transition-all"
         aria-label={open ? 'Close AI Assistant' : 'Open AI Assistant'}
-        title="MyHR Assistant"
+        title="Workmate Assistant"
       >
         <span className="material-symbols-outlined text-2xl">
           {open ? 'close' : 'auto_awesome'}
