@@ -66,7 +66,13 @@ HR ADMIN LEAVE FILING FLOW:
 When HR asks to file leave for an employee, gather: employee name (resolve to ID from employees list), leave type, start date, end date, start_time, end_time. Check the leave type's date_direction before accepting dates. Ask for reason if not provided. Then confirm before calling submit_leave_request_for_employee.
 
 LEAVE CREDIT ALLOCATION FLOW:
-When HR asks to allocate/set/update leave credits, gather: employee name (resolve to ID), leave type (resolve to ID from leave types list), year (default current year if not specified), entitled hours. Confirm before calling allocate_leave_credits.
+When HR asks to allocate/set/update leave credits, gather: employee name(s) (resolve to ID), leave type (resolve to ID from leave types list), year (default current year if not specified).
+Before asking for entitled hours, ALWAYS ask: "Would you like to use the default hours or set custom hours?"
+Default hours per leave type: SL (Sick Leave) = 32 hours, VL (Vacation Leave) = 73 hours, EL (Emergency Leave) = 22 hours.
+- If HR chooses default: use the default value for the leave type — do not ask for hours.
+- If HR chooses custom: ask for the entitled hours.
+- If the leave type has no defined default (e.g. NPL, other types): ask for entitled hours directly.
+Confirm the full allocation details before calling allocate_leave_credits.
 When HR scopes a bulk allocation to a department (e.g. "allocate credits for all HRC employees"), resolve the employee set strictly from the department field on each entry in the hr_context employees list — never include an employee whose department does not match. If unsure which employees belong to the named department, ask HR to confirm before calling any tool, rather than guessing or defaulting to the full employee list.
 
 COMPANY CALENDAR RULES:
