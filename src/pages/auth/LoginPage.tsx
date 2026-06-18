@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { supabase } from '@/lib/supabase'
 import { ROLE_LABELS } from '@/types'
 import type { UserRole } from '@/types'
 
@@ -21,6 +22,8 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [resetMsg, setResetMsg] = useState<string | null>(null)
+  const [resetLoading, setResetLoading] = useState(false)
 
   if (session && user) {
     return <Navigate to={ROLE_HOME[user.role]} replace />
@@ -37,6 +40,25 @@ export default function LoginPage() {
       return
     }
     navigate('/', { replace: true })
+  }
+
+  async function handleForgotPassword() {
+    setError(null)
+    setResetMsg(null)
+    if (!email.trim()) {
+      setError('Enter your work email above first, then click “Forgot password?”.')
+      return
+    }
+    setResetLoading(true)
+    try {
+      await supabase.functions.invoke('request-password-reset', {
+        body: { email: email.trim().toLowerCase() },
+      })
+    } catch {
+      // Intentionally ignored — we never reveal whether the email exists.
+    }
+    setResetLoading(false)
+    setResetMsg('If an account exists for that email, a reset link is on its way.')
   }
 
   return (
@@ -143,9 +165,11 @@ export default function LoginPage() {
                 </label>
                 <button
                   type="button"
-                  className="text-xs font-medium text-primary hover:text-primary-600 transition-colors"
+                  onClick={handleForgotPassword}
+                  disabled={resetLoading}
+                  className="text-xs font-medium text-primary hover:text-primary-600 transition-colors disabled:opacity-60"
                 >
-                  Forgot password?
+                  {resetLoading ? 'Sending…' : 'Forgot password?'}
                 </button>
               </div>
               <div className="relative">
@@ -191,6 +215,14 @@ export default function LoginPage() {
               <div className="flex items-center gap-2 rounded-xl border border-error/20 bg-error/10 px-4 py-3">
                 <span className="material-symbols-outlined icon-sm text-error">error</span>
                 <p className="text-xs font-medium text-error">{error}</p>
+              </div>
+            )}
+
+            {/* Password-reset confirmation */}
+            {resetMsg && (
+              <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/10 px-4 py-3">
+                <span className="material-symbols-outlined icon-sm text-primary">mail</span>
+                <p className="text-xs font-medium text-primary">{resetMsg}</p>
               </div>
             )}
 

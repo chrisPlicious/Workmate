@@ -1,8 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '@/lib/supabase'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase'
 
 type Status = 'checking' | 'ready' | 'no_session' | 'saving' | 'done'
+
+// Isolated, non-persistent client. It never touches the shared 'myhr-auth'
+// storage, so seeding it with the invite/recovery tokens cannot collide with a
+// session that already exists in this browser (e.g. an HR admin in another tab).
+function makeIsolatedClient(): SupabaseClient {
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+}
 
 export default function SetPasswordPage() {
   const navigate = useNavigate()
@@ -11,38 +25,40 @@ export default function SetPasswordPage() {
   const [confirm, setConfirm] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const clientRef = useRef<SupabaseClient | null>(null)
 
-  // The invite/recovery link carries tokens in the URL hash. The supabase client
-  // (detectSessionInUrl: true) consumes them and emits a session. Wait for it.
+  // Parse the tokens the invite/recovery link carries in the URL hash and pin
+  // them onto the isolated client. updateUser() then targets the invited user.
   useEffect(() => {
-    let settled = false
+    const raw = window.location.hash.startsWith('#')
+      ? window.location.hash.slice(1)
+      : window.location.hash
+    const params = new URLSearchParams(raw)
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (settled) return
-      if (session) {
-        settled = true
-        setStatus('ready')
-      }
-    })
+    const accessToken = params.get('access_token')
+    const refreshToken = params.get('refresh_token')
+    const errorDescription = params.get('error_description')
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        settled = true
-        setStatus('ready')
-      }
-    })
-
-    // Grace period for the client to parse the URL hash before giving up.
-    const timer = setTimeout(() => {
-      if (!settled) setStatus('no_session')
-    }, 2500)
-
-    return () => {
-      subscription.unsubscribe()
-      clearTimeout(timer)
+    if (errorDescription || !accessToken || !refreshToken) {
+      setStatus('no_session')
+      return
     }
+
+    const client = makeIsolatedClient()
+    clientRef.current = client
+
+    client.auth
+      .setSession({ access_token: accessToken, refresh_token: refreshToken })
+      .then(({ error: sessErr }) => {
+        if (sessErr) {
+          setStatus('no_session')
+          return
+        }
+        // Strip tokens from the address bar so they can't be reused/leaked.
+        window.history.replaceState(null, '', window.location.pathname + window.location.search)
+        setStatus('ready')
+      })
+      .catch(() => setStatus('no_session'))
   }, [])
 
   async function handleSubmit(e: FormEvent) {
@@ -58,16 +74,26 @@ export default function SetPasswordPage() {
       return
     }
 
+    const client = clientRef.current
+    if (!client) {
+      setStatus('no_session')
+      return
+    }
+
     setStatus('saving')
-    const { error: updErr } = await supabase.auth.updateUser({ password })
+    const { error: updErr } = await client.auth.updateUser({ password })
     if (updErr) {
-      setError(updErr.message)
+      const msg =
+        updErr.message === 'New password should be different from the old password.'
+          ? 'Please choose a password different from your current one.'
+          : updErr.message
+      setError(msg)
       setStatus('ready')
       return
     }
 
-    // Force a clean login with the new password.
-    await supabase.auth.signOut()
+    // Done — drop the isolated session and send them to a clean login.
+    await client.auth.signOut()
     setStatus('done')
     setTimeout(() => navigate('/login', { replace: true }), 1800)
   }
@@ -88,7 +114,7 @@ export default function SetPasswordPage() {
             <span className="material-symbols-outlined animate-spin text-primary text-3xl">
               progress_activity
             </span>
-            <p className="text-sm">Verifying your invite…</p>
+            <p className="text-sm">Verifying your link…</p>
           </div>
         )}
 
@@ -98,7 +124,8 @@ export default function SetPasswordPage() {
               Link invalid or expired
             </h1>
             <p className="mt-2 text-sm text-on-surface-variant">
-              This invite link is no longer valid. Ask your HR administrator to resend it.
+              This link is no longer valid. Ask your HR administrator to resend the invite, or use
+              “Forgot password?” on the login page.
             </p>
             <button
               onClick={() => navigate('/login', { replace: true })}

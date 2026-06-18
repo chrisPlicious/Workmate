@@ -11,7 +11,14 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true,
+    // Disabled: invite/recovery links are handled explicitly by SetPasswordPage
+    // with an isolated client. Auto-detecting here would overwrite an existing
+    // session in shared storage (e.g. an HR admin's) and target the wrong user.
+    detectSessionInUrl: false,
     storageKey: 'myhr-auth',
   },
 })
+
+// Public env, re-exported so SetPasswordPage can spin up an isolated client.
+export const SUPABASE_URL = supabaseUrl
+export const SUPABASE_ANON_KEY = supabaseAnonKey
