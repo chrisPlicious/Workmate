@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import type { UserRole } from '@/types'
 import AppShell from '@/components/layout/AppShell'
 import LoginPage from '@/pages/auth/LoginPage'
+import SetPasswordPage from '@/pages/auth/SetPasswordPage'
 import EmployeeDashboardPage from '@/pages/employee/DashboardPage'
 import ManagerDashboardPage from '@/pages/manager/DashboardPage'
 import HrAdminDashboardPage from '@/pages/hr-admin/DashboardPage'
@@ -85,6 +86,10 @@ export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/set-password',
+    element: <SetPasswordPage />,
   },
   {
     path: '/unauthorized',

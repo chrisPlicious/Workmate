@@ -1,10 +1,12 @@
 // receive-payslip-email — SendGrid Inbound Parse webhook handler
 // Configure in SendGrid: Settings → Inbound Parse → add host/URL
 // Webhook URL: https://<project-ref>.supabase.co/functions/v1/receive-payslip-email?secret=<PAYSLIP_WEBHOOK_SECRET>
-// Required secrets: PAYSLIP_WEBHOOK_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL,
-//                   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// Required secrets: PAYSLIP_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+//                   EMAIL_SERVER_HOST, EMAIL_SERVER_PORT, EMAIL_SERVER_USER,
+//                   EMAIL_SERVER_PASSWORD, EMAIL_FROM
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { sendEmail } from '../_shared/email.ts'
 
 function sanitizeHtml(html: string): string {
   return html
@@ -39,15 +41,9 @@ async function sendPayslipArrivalEmail(
   subject: string,
   fromName: string,
 ) {
-  const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-  if (!RESEND_API_KEY) return
-  const RESEND_FROM = Deno.env.get('RESEND_FROM_EMAIL') ?? 'Workmate <onboarding@resend.dev>'
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: RESEND_FROM,
-      to: [toEmail],
+  try {
+    await sendEmail({
+      to: toEmail,
       subject: `New Payslip Available: ${subject}`,
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
@@ -65,9 +61,10 @@ async function sendPayslipArrivalEmail(
           <p style="color:#999;font-size:12px;">You received this because a payslip email was sent to your registered address.</p>
         </div>
       `,
-    }),
-  })
-  if (!res.ok) console.error('Resend failed:', await res.text())
+    })
+  } catch (err) {
+    console.error('SMTP send failed:', err instanceof Error ? err.message : String(err))
+  }
 }
 
 Deno.serve(async (req) => {

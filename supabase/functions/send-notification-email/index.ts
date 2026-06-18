@@ -1,23 +1,14 @@
 // send-notification-email — triggered by Database Webhook on notifications INSERT
 // Configure in Supabase Dashboard: Database → Webhooks → notifications table → INSERT event
-// Required secrets: RESEND_API_KEY, RESEND_FROM_EMAIL (e.g. "Workmate <noreply@yourdomain.com>")
+// Required secrets: EMAIL_SERVER_HOST, EMAIL_SERVER_PORT, EMAIL_SERVER_USER,
+//                   EMAIL_SERVER_PASSWORD, EMAIL_FROM (e.g. "Paxie <support@paxyroll.com>")
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { sendEmail } from '../_shared/email.ts'
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 })
-  }
-
-  const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-  const RESEND_FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'Workmate <onboarding@resend.dev>'
-
-  if (!RESEND_API_KEY) {
-    console.error('RESEND_API_KEY not configured')
-    return new Response(JSON.stringify({ error: 'Email service not configured' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    })
   }
 
   let body: { record?: { id: string }; notification_id?: string }
@@ -69,15 +60,9 @@ Deno.serve(async (req) => {
 
   const user = notification.user as { email: string; full_name: string }
 
-  const resendRes = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: RESEND_FROM_EMAIL,
-      to: [user.email],
+  try {
+    await sendEmail({
+      to: user.email,
       subject: notification.title,
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
@@ -92,12 +77,10 @@ Deno.serve(async (req) => {
           </p>
         </div>
       `,
-    }),
-  })
-
-  if (!resendRes.ok) {
-    const detail = await resendRes.text()
-    console.error('Resend failed:', detail)
+    })
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    console.error('SMTP send failed:', detail)
     return new Response(JSON.stringify({ error: 'Email send failed', detail }), {
       status: 502,
       headers: { 'Content-Type': 'application/json' },
