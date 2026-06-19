@@ -23,6 +23,7 @@ export default function DepartmentsPage() {
   const [formName, setFormName] = useState('')
   const [formManagerId, setFormManagerId] = useState('')
   const [saving, setSaving] = useState(false)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   useEffect(() => {
     Promise.all([
@@ -67,11 +68,14 @@ export default function DepartmentsPage() {
           manager_id: managerId,
         })
         setDepartments((prev) => prev.map((d) => (d.id === editingDept.id ? updated : d)))
+        setSuccessMsg(`Department "${formName.trim()}" updated.`)
       } else {
         const created = await createDepartment(formName.trim(), managerId)
         setDepartments((prev) => [...prev, created])
+        setSuccessMsg(`Department "${formName.trim()}" created.`)
       }
       setShowForm(false)
+      setTimeout(() => setSuccessMsg(null), 5000)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Save failed')
     } finally {
@@ -105,6 +109,13 @@ export default function DepartmentsPage() {
       {error && (
         <div className="mb-4 p-3 bg-error-container text-on-error-container rounded-lg text-sm">
           {error}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
+          <span className="material-symbols-outlined text-base">check_circle</span>
+          {successMsg}
         </div>
       )}
 

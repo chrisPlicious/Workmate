@@ -34,7 +34,7 @@ function StageBadge({ status }: { status: LeaveRequestWithRelations['status'] })
 interface ReviewModalProps {
   request: LeaveRequestWithRelations
   onClose: () => void
-  onDone: () => void
+  onDone: (action: 'approve' | 'reject') => void
 }
 
 function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
@@ -51,7 +51,7 @@ function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
       } else {
         await rejectLeaveRequest(request.id, comment.trim() || null)
       }
-      onDone()
+      onDone(action)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed')
       setLoading(null)
@@ -152,6 +152,7 @@ export default function LeaveApprovalsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reviewing, setReviewing] = useState<LeaveRequestWithRelations | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   // ceo can also access this page (they see pending_approver items)
   const canAccess = !!user && (roleAtLeast(user.role, 'manager') || user.role === 'ceo')
@@ -169,6 +170,12 @@ export default function LeaveApprovalsPage() {
   }
 
   useEffect(() => { load() }, [])
+
+  useEffect(() => {
+    if (!successMsg) return
+    const t = setTimeout(() => setSuccessMsg(null), 5000)
+    return () => clearTimeout(t)
+  }, [successMsg])
 
   if (!canAccess) {
     return (
@@ -200,8 +207,19 @@ export default function LeaveApprovalsPage() {
         <ReviewModal
           request={reviewing}
           onClose={() => setReviewing(null)}
-          onDone={() => { setReviewing(null); load() }}
+          onDone={(action) => {
+            setReviewing(null)
+            setSuccessMsg(action === 'approve' ? 'Leave request approved.' : 'Leave request rejected.')
+            load()
+          }}
         />
+      )}
+
+      {successMsg && (
+        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
+          <span className="material-symbols-outlined text-base">check_circle</span>
+          {successMsg}
+        </div>
       )}
 
       <div className="flex items-center justify-between">

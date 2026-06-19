@@ -76,7 +76,7 @@ export async function embedDocument(documentId: string): Promise<EmbedDocumentRe
   const { data, error } = await supabase.functions.invoke('embed-doc', {
     body: { document_id: documentId },
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(data?.error ?? data?.message ?? error.message)
   if (data?.error) throw new Error(data.error)
   return data as EmbedDocumentResponse
 }
@@ -85,7 +85,7 @@ export async function confirmAction(request: ConfirmActionRequest): Promise<Conf
   const { data, error } = await supabase.functions.invoke('ai-confirm-action', {
     body: request,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(data?.error ?? data?.message ?? error.message)
   if (data?.error) throw new Error(data.error)
   return data as ConfirmActionResponse
 }

@@ -152,7 +152,7 @@ export interface InvitePayload {
 
 export async function inviteEmployee(payload: InvitePayload): Promise<UserProfile> {
   const { data, error } = await supabase.functions.invoke('admin-invite-user', { body: payload })
-  if (error) throw error
+  if (error) throw new Error(data?.error ?? data?.message ?? error.message)
   if (data?.error) throw new Error(data.error)
   return data.data as UserProfile
 }

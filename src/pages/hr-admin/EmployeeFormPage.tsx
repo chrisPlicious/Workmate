@@ -124,10 +124,11 @@ export default function EmployeeFormPage() {
             : null,
           after: { role: patch.role, department_id: patch.department_id },
         })
+        navigate('/directory', { state: { success: `${patch.full_name}'s profile updated.` } })
       } else {
         await inviteEmployee(patch)
+        navigate('/directory', { state: { success: `Invite sent to ${patch.email}. They'll receive an email to set their password.` } })
       }
-      navigate('/directory')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Save failed')
     } finally {
@@ -141,7 +142,7 @@ export default function EmployeeFormPage() {
     try {
       await deactivateEmployee(userId)
       await writeAudit({ action: 'profile.deactivate', entityType: 'user', entityId: userId })
-      navigate('/directory')
+      navigate('/directory', { state: { success: `${form.full_name} has been deactivated.` } })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Deactivate failed')
       setSaving(false)

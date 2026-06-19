@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { listUsers, listDepartments, DIRECTORY_PAGE_SIZE } from '@/lib/directory'
 import type { UserWithRelations } from '@/lib/directory'
@@ -34,8 +34,12 @@ type SortOption = 'name_asc' | 'department' | 'hire_date_desc'
 export default function DirectoryPage() {
   const { user: currentUser } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [search, setSearch] = useState('')
+  const [successMsg, setSuccessMsg] = useState<string | null>(
+    (location.state as { success?: string } | null)?.success ?? null,
+  )
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [deptFilter, setDeptFilter] = useState<string | null>(null)
   const [sort, setSort] = useState<SortOption>('name_asc')
@@ -76,11 +80,23 @@ export default function DirectoryPage() {
   useEffect(() => { fetchUsers() }, [fetchUsers])
   useEffect(() => { listDepartments().then(setDepartments).catch(() => {}) }, [])
 
+  useEffect(() => {
+    if (!successMsg) return
+    const t = setTimeout(() => setSuccessMsg(null), 5000)
+    return () => clearTimeout(t)
+  }, [successMsg])
+
   const totalPages = Math.ceil(total / DIRECTORY_PAGE_SIZE)
   const canManage = currentUser?.role === 'hr_admin' || currentUser?.role === 'super_admin'
 
   return (
     <div className="flex-1 overflow-y-auto p-6 w-full max-w-[1440px] mx-auto">
+      {successMsg && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
+          <span className="material-symbols-outlined text-base">check_circle</span>
+          {successMsg}
+        </div>
+      )}
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>

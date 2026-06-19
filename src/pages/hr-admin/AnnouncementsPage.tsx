@@ -18,6 +18,7 @@ export default function AnnouncementsPage() {
   const [targetRole, setTargetRole] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   useEffect(() => {
     load()
@@ -43,6 +44,8 @@ export default function AnnouncementsPage() {
       setBody('')
       setTargetRole('')
       setShowForm(false)
+      setSuccessMsg('Announcement posted successfully.')
+      setTimeout(() => setSuccessMsg(null), 5000)
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to post announcement')
@@ -63,6 +66,13 @@ export default function AnnouncementsPage() {
           New Announcement
         </button>
       </div>
+
+      {successMsg && (
+        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
+          <span className="material-symbols-outlined text-base">check_circle</span>
+          {successMsg}
+        </div>
+      )}
 
       {showForm && (
         <form
