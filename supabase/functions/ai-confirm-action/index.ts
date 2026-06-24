@@ -3,11 +3,7 @@
 // Requires: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders as buildCors } from '../_shared/cors.ts'
 
 const AUDIT_ACTION_MAP: Record<string, string> = {
   submit_leave_request: 'leave_request_created',
@@ -36,7 +32,20 @@ const ENTITY_TYPE_MAP: Record<string, string> = {
 const MANAGER_ACTIONS = new Set(['approve_leave', 'reject_leave'])
 const HR_ADMIN_ACTIONS = new Set(['submit_leave_request_for_employee', 'allocate_leave_credits'])
 
+const REQUIRED_ARGS: Record<string, string[]> = {
+  submit_leave_request: ['leave_type_id', 'start_date', 'end_date', 'leave_type_name'],
+  endorse_leave_request: ['leave_request_id', 'leave_summary'],
+  cancel_leave_request: ['leave_request_id', 'leave_summary'],
+  clock_in: [],
+  clock_out: [],
+  approve_leave: ['leave_request_id', 'leave_summary', 'employee_name'],
+  reject_leave: ['leave_request_id', 'leave_summary', 'employee_name'],
+  submit_leave_request_for_employee: ['target_employee_id', 'leave_type_id', 'start_date', 'end_date', 'leave_type_name', 'target_employee_name'],
+  allocate_leave_credits: ['target_employee_id', 'leave_type_id', 'year', 'entitled_hours', 'leave_type_name', 'target_employee_name'],
+}
+
 Deno.serve(async (req) => {
+  const corsHeaders = buildCors(req)
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -52,7 +61,7 @@ Deno.serve(async (req) => {
   // Auth
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
       status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -60,7 +69,7 @@ Deno.serve(async (req) => {
   const token = authHeader.replace('Bearer ', '')
   const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token)
   if (authErr || !user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
       status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -72,7 +81,7 @@ Deno.serve(async (req) => {
     .single()
 
   if (!profile) {
-    return new Response(JSON.stringify({ error: 'User profile not found' }), {
+    return new Response(JSON.stringify({ data: null, error: 'User profile not found' }), {
       status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -85,7 +94,7 @@ Deno.serve(async (req) => {
   }
 
   if (!action_type || !idempotency_key || !AUDIT_ACTION_MAP[action_type]) {
-    return new Response(JSON.stringify({ error: 'Invalid action_type or missing idempotency_key' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Invalid action_type or missing idempotency_key' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -94,12 +103,12 @@ Deno.serve(async (req) => {
   const isManagerOrAbove = ['manager', 'hr_admin', 'ceo', 'super_admin'].includes(profile.role)
   const isHrAdminOrAbove = ['hr_admin', 'super_admin'].includes(profile.role)
   if (MANAGER_ACTIONS.has(action_type) && !isManagerOrAbove) {
-    return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Insufficient permissions for this action' }), {
       status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
   if (HR_ADMIN_ACTIONS.has(action_type) && !isHrAdminOrAbove) {
-    return new Response(JSON.stringify({ error: 'Insufficient permissions for this action' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Insufficient permissions for this action' }), {
       status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -115,7 +124,7 @@ Deno.serve(async (req) => {
 
   if (existingLog) {
     return new Response(
-      JSON.stringify({ success: true, message: 'Action already completed.', entity_id: existingLog.entity_id }),
+      JSON.stringify({ data: { success: true, message: 'Action already completed.', entity_id: existingLog.entity_id }, error: null }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   }
@@ -129,6 +138,15 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: `Bearer ${token}` } },
     },
   )
+
+  const missingArgs = (REQUIRED_ARGS[action_type] ?? []).filter(
+    (k) => args[k] === undefined || args[k] === null || args[k] === '',
+  )
+  if (missingArgs.length > 0) {
+    return new Response(JSON.stringify({ data: null, error: `Missing required args: ${missingArgs.join(', ')}` }), {
+      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
 
   let entityId: string | null = null
   let resultMessage = ''
@@ -243,27 +261,23 @@ Deno.serve(async (req) => {
     }
 
     case 'allocate_leave_credits': {
-      const { data, error } = await supabaseAdmin
-        .from('leave_balances')
-        .upsert(
-          {
-            user_id: args.target_employee_id,
-            leave_type_id: args.leave_type_id,
-            year: args.year,
-            entitled_hours: args.entitled_hours,
-          },
-          { onConflict: 'user_id,leave_type_id,year', ignoreDuplicates: false },
-        )
-        .select('id')
-        .single()
+      // Routed through a SECURITY DEFINER RPC (user-scoped client) so the DB
+      // re-authorizes via current_user_role(), keeping RLS as the backstop
+      // instead of writing with the service-role client.
+      const { data, error } = await supabaseUser.rpc('allocate_leave_credits', {
+        p_target_user_id: args.target_employee_id,
+        p_leave_type_id: args.leave_type_id,
+        p_year: args.year,
+        p_entitled_hours: args.entitled_hours,
+      })
       if (error) throw new Error(error.message)
-      entityId = (data as { id: string } | null)?.id ?? null
+      entityId = data as string
       resultMessage = `${args.entitled_hours}h of ${args.leave_type_name} allocated to ${args.target_employee_name} for ${args.year}.`
       break
     }
 
     default:
-      return new Response(JSON.stringify({ error: 'Unknown action type' }), {
+      return new Response(JSON.stringify({ data: null, error: 'Unknown action type' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
   }
@@ -282,10 +296,13 @@ Deno.serve(async (req) => {
 
   return new Response(
     JSON.stringify({
-      success: true,
-      message: resultMessage,
-      entity_id: entityId,
-      ...(followUpAction ? { follow_up_action: followUpAction } : {}),
+      data: {
+        success: true,
+        message: resultMessage,
+        entity_id: entityId,
+        ...(followUpAction ? { follow_up_action: followUpAction } : {}),
+      },
+      error: null,
     }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
   )
@@ -294,7 +311,7 @@ Deno.serve(async (req) => {
     console.error('ai-confirm-action error:', err)
     const msg = err instanceof Error ? err.message : 'Internal server error'
     return new Response(
-      JSON.stringify({ error: msg }),
+      JSON.stringify({ data: null, error: msg }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   }

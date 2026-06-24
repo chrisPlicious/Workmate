@@ -8,6 +8,7 @@ import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.32.1'
 import type {
   AttendanceLog,
   CalendarRow,
+  ConversationMessage,
   EmployeeListItem,
   LeaveBalance,
   LeaveType,
@@ -21,13 +22,10 @@ import { SYSTEM_PROMPT } from './system-prompt.ts'
 import { READ_ONLY_TOOLS, TOOLS } from './tools.ts'
 import { buildActionSummary, embedQuery, withRetry } from './utils.ts'
 import { executeReadOnlyTool } from './tool-handlers.ts'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders as buildCors } from '../_shared/cors.ts'
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCors(req)
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -43,7 +41,7 @@ Deno.serve(async (req) => {
   // Auth
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
       status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -51,7 +49,7 @@ Deno.serve(async (req) => {
   const token = authHeader.replace('Bearer ', '')
   const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token)
   if (authErr || !user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
       status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -63,7 +61,7 @@ Deno.serve(async (req) => {
     .single()
 
   if (!profile) {
-    return new Response(JSON.stringify({ error: 'User profile not found' }), {
+    return new Response(JSON.stringify({ data: null, error: 'User profile not found' }), {
       status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -86,13 +84,13 @@ Deno.serve(async (req) => {
     .gte('updated_at', todayStart.toISOString())
 
   const userMsgCount = (todayConvs ?? []).reduce((sum, c) => {
-    const msgs = c.messages as Array<{ role: string }>
+    const msgs = c.messages as ConversationMessage[]
     return sum + msgs.filter((m) => m.role === 'user').length
   }, 0)
 
   if (userMsgCount >= dailyLimit) {
     return new Response(
-      JSON.stringify({ error: `Daily limit of ${dailyLimit} messages reached. Try again tomorrow.` }),
+      JSON.stringify({ data: null, error: `Daily limit of ${dailyLimit} messages reached. Try again tomorrow.` }),
       { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   }
@@ -100,7 +98,7 @@ Deno.serve(async (req) => {
   const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY')
   const voyageKey = Deno.env.get('VOYAGE_API_KEY')
   if (!anthropicKey || !voyageKey) {
-    return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY or VOYAGE_API_KEY not configured' }), {
+    return new Response(JSON.stringify({ data: null, error: 'ANTHROPIC_API_KEY or VOYAGE_API_KEY not configured' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
@@ -109,14 +107,14 @@ Deno.serve(async (req) => {
   const { message, conversation_id } = body as { message: string; conversation_id?: string }
 
   if (!message?.trim()) {
-    return new Response(JSON.stringify({ error: 'message required' }), {
+    return new Response(JSON.stringify({ data: null, error: 'message required' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
 
   // Load or create conversation
   let convId = conversation_id
-  let history: Array<{ role: string; content: string; created_at: string }> = []
+  let history: ConversationMessage[] = []
 
   if (convId) {
     const { data: conv } = await supabaseAdmin
@@ -125,7 +123,7 @@ Deno.serve(async (req) => {
       .eq('id', convId)
       .eq('user_id', profile.id)
       .single()
-    if (conv) history = conv.messages as typeof history
+    if (conv) history = conv.messages as ConversationMessage[]
   }
 
   // Rolling summary compaction: keep last 35 messages
@@ -372,10 +370,7 @@ ${calendarText}`
   ].filter(Boolean).join('\n\n')
 
   const messages: Anthropic.MessageParam[] = [
-    ...history.map((m) => ({
-      role: m.role as 'user' | 'assistant',
-      content: m.content,
-    })),
+    ...history.map((m) => ({ role: m.role, content: m.content })),
     { role: 'user', content: userMessageContent },
   ]
 
@@ -490,11 +485,14 @@ ${calendarText}`
 
   return new Response(
     JSON.stringify({
-      reply,
-      conversation_id: convId,
-      sources,
-      rate_limit_remaining: dailyLimit - userMsgCount - 1,
-      ...(proposedActions?.length ? { proposed_actions: proposedActions } : {}),
+      data: {
+        reply,
+        conversation_id: convId,
+        sources,
+        rate_limit_remaining: dailyLimit - userMsgCount - 1,
+        ...(proposedActions?.length ? { proposed_actions: proposedActions } : {}),
+      },
+      error: null,
     }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
   )
@@ -502,7 +500,7 @@ ${calendarText}`
   } catch (err) {
     console.error('ai-chat error:', err)
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'Internal server error' }),
+      JSON.stringify({ data: null, error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   }

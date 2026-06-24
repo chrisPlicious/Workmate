@@ -44,7 +44,7 @@ export async function sendChatMessage(
     if (/429|rate.?limit/i.test(raw)) throw new ChatError('Daily message limit reached. Please try again tomorrow.', 'rate_limit')
     throw new ChatError(raw, 'server')
   }
-  return data as AiChatResponse
+  return data.data as AiChatResponse
 }
 
 export async function loadConversation(conversationId: string): Promise<AiConversation | null> {
@@ -78,7 +78,7 @@ export async function embedDocument(documentId: string): Promise<EmbedDocumentRe
   })
   if (error) throw new Error(data?.error ?? data?.message ?? error.message)
   if (data?.error) throw new Error(data.error)
-  return data as EmbedDocumentResponse
+  return data.data as EmbedDocumentResponse
 }
 
 export async function confirmAction(request: ConfirmActionRequest): Promise<ConfirmActionResponse> {
@@ -87,7 +87,7 @@ export async function confirmAction(request: ConfirmActionRequest): Promise<Conf
   })
   if (error) throw new Error(data?.error ?? data?.message ?? error.message)
   if (data?.error) throw new Error(data.error)
-  return data as ConfirmActionResponse
+  return data.data as ConfirmActionResponse
 }
 
 export async function getChunkCount(documentId: string): Promise<number> {

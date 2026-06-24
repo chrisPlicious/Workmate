@@ -16,8 +16,9 @@ export interface HrDashboardMetrics {
 
 export async function getHrDashboardMetrics(): Promise<HrDashboardMetrics> {
   const { data, error } = await supabase.functions.invoke('get-dashboard-metrics')
-  if (error) throw new Error(error.message)
-  return data as HrDashboardMetrics
+  if (error) throw new Error(data?.error ?? error.message)
+  if (data?.error) throw new Error(data.error)
+  return data.data as HrDashboardMetrics
 }
 
 // ─── Team leave calendar (manager) ────────────────────────────────────────────

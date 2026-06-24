@@ -3,13 +3,10 @@
 // Uses service role key to bypass RLS for org-wide aggregates
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders as buildCors } from '../_shared/cors.ts'
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCors(req)
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -23,7 +20,7 @@ Deno.serve(async (req) => {
   // Verify caller is authenticated + has hr_admin or super_admin role
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
@@ -32,7 +29,7 @@ Deno.serve(async (req) => {
   const token = authHeader.replace('Bearer ', '')
   const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token)
   if (authErr || !user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
@@ -45,7 +42,7 @@ Deno.serve(async (req) => {
     .single()
 
   if (!profile || !['hr_admin', 'super_admin'].includes(profile.role)) {
-    return new Response(JSON.stringify({ error: 'Forbidden' }), {
+    return new Response(JSON.stringify({ data: null, error: 'Forbidden' }), {
       status: 403,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
@@ -59,9 +56,8 @@ Deno.serve(async (req) => {
     { count: pendingApprovals },
     { data: attendanceToday },
     { data: onboardingProgress },
-    { count: activeEmployees },
   ] = await Promise.all([
-    // Headcount: active non-deleted employees
+    // Headcount: active non-deleted employees (also used as attendance-rate denominator)
     supabaseAdmin
       .from('users')
       .select('id', { count: 'exact', head: true })
@@ -77,11 +73,11 @@ Deno.serve(async (req) => {
       .lte('start_date', today)
       .gte('end_date', today),
 
-    // Pending approvals
+    // Pending approvals — multi-stage statuses replace the old 'pending'
     supabaseAdmin
       .from('leave_requests')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending'),
+      .in('status', ['pending_checker1', 'pending_checker2', 'pending_approver']),
 
     // Attendance today: present + late
     supabaseAdmin
@@ -94,21 +90,13 @@ Deno.serve(async (req) => {
     supabaseAdmin
       .from('onboarding_progress')
       .select('user_id, is_complete'),
-
-    // Active employees (denominator for attendance rate)
-    supabaseAdmin
-      .from('users')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_active', true)
-      .is('deleted_at', null)
-      .neq('role', 'super_admin'),
   ])
 
   // Attendance rate: (present + late) / active employees * 100
   const presentCount = (attendanceToday ?? []).filter(
     (r: { status: string }) => r.status === 'present' || r.status === 'late',
   ).length
-  const total = activeEmployees ?? 1
+  const total = headcount ?? 0
   const attendanceRate = total > 0 ? Math.round((presentCount / total) * 100) : 0
 
   // Onboarding completion rate: avg per-user completion %
@@ -135,7 +123,7 @@ Deno.serve(async (req) => {
     onboarding_completion_rate: onboardingCompletionRate,
   }
 
-  return new Response(JSON.stringify(metrics), {
+  return new Response(JSON.stringify({ data: metrics, error: null }), {
     status: 200,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })

@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err)
     console.error('SMTP send failed:', detail)
-    return new Response(JSON.stringify({ error: 'Email send failed', detail }), {
+    return new Response(JSON.stringify({ error: 'Email send failed' }), {
       status: 502,
       headers: { 'Content-Type': 'application/json' },
     })

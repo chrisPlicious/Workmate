@@ -42,11 +42,12 @@ export async function sendEmail({ to, subject, html, from }: SendEmailArgs): Pro
   // Some SMTP servers (e.g. GoDaddy) reject bare LF — RFC 822 requires CRLF.
   const crlfHtml = html.replace(/\r?\n/g, '\r\n')
 
+  const safeSubject = subject.replace(/[\r\n]/g, ' ')
   try {
     await client.send({
       from: fromAddr,
       to,
-      subject,
+      subject: safeSubject,
       content: 'text/html',
       html: crlfHtml,
     })

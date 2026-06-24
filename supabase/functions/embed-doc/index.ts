@@ -3,10 +3,7 @@
 // Uses raw fetch (no supabase-js SDK) to stay within edge function memory limits
 // Text extraction is done client-side at upload time; this function reads extracted_text directly.
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders as buildCors } from '../_shared/cors.ts'
 
 // Increased from 1500/200 to preserve more long-range context.
 // NOTE: existing documents must be re-embedded for this to take effect.
@@ -42,6 +39,7 @@ function chunkText(text: string): string[] {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCors(req)
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -52,7 +50,7 @@ Deno.serve(async (req) => {
     const VOYAGE_KEY = Deno.env.get('VOYAGE_API_KEY')
 
     if (!VOYAGE_KEY) {
-      return new Response(JSON.stringify({ error: 'VOYAGE_API_KEY not configured' }), {
+      return new Response(JSON.stringify({ data: null, error: 'VOYAGE_API_KEY not configured' }), {
         status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -60,7 +58,7 @@ Deno.serve(async (req) => {
     // Auth
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -70,7 +68,7 @@ Deno.serve(async (req) => {
       headers: { 'Authorization': `Bearer ${token}`, 'apikey': SERVICE_KEY },
     })
     if (!userRes.ok) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return new Response(JSON.stringify({ data: null, error: 'Unauthorized' }), {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -83,14 +81,14 @@ Deno.serve(async (req) => {
     )
     const profiles = await profileRes.json()
     if (!profiles[0] || !['hr_admin', 'super_admin'].includes(profiles[0].role)) {
-      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+      return new Response(JSON.stringify({ data: null, error: 'Forbidden' }), {
         status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
     const { document_id } = await req.json()
     if (!document_id) {
-      return new Response(JSON.stringify({ error: 'document_id required' }), {
+      return new Response(JSON.stringify({ data: null, error: 'document_id required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -103,7 +101,7 @@ Deno.serve(async (req) => {
     const docs = await docRes.json()
     const doc = docs[0]
     if (!doc) {
-      return new Response(JSON.stringify({ error: 'Document not found' }), {
+      return new Response(JSON.stringify({ data: null, error: 'Document not found' }), {
         status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -112,14 +110,14 @@ Deno.serve(async (req) => {
     const rawText: string = doc.extracted_text ?? ''
     if (!rawText.trim()) {
       return new Response(
-        JSON.stringify({ error: 'Document has no extracted text — re-upload the document' }),
+        JSON.stringify({ data: null, error: 'Document has no extracted text — re-upload the document' }),
         { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
 
     const chunks = chunkText(rawText)
     if (chunks.length === 0) {
-      return new Response(JSON.stringify({ error: 'Document too short to embed' }), {
+      return new Response(JSON.stringify({ data: null, error: 'Document too short to embed' }), {
         status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -175,13 +173,13 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ document_id, chunks_created: inserted }),
+      JSON.stringify({ data: { document_id, chunks_created: inserted }, error: null }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   } catch (err) {
     console.error('embed-document error:', err)
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({ data: null, error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   }

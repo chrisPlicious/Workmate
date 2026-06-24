@@ -2,13 +2,13 @@ import { useState, useEffect, useRef } from 'react'
 import { listLeaveTypes, getAllBalancesForYear, upsertLeaveBalance } from '@/lib/leave'
 import { listAllActiveUsers } from '@/lib/directory'
 import type { LeaveType, LeaveBalanceWithType } from '@/types'
-import type { UserWithRelations } from '@/lib/directory'
+import type { UserListItem } from '@/lib/directory'
 
 export default function LeaveCreditsPage() {
   const currentYear = new Date().getFullYear()
   const [year, setYear] = useState(currentYear)
   const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([])
-  const [users, setUsers] = useState<UserWithRelations[]>([])
+  const [users, setUsers] = useState<UserListItem[]>([])
   const [balances, setBalances] = useState<LeaveBalanceWithType[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

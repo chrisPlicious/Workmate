@@ -12,13 +12,21 @@ export interface DirectoryFilters {
   page: number
 }
 
-export type UserWithRelations = UserProfile & {
+type ManagerRef = { id: string; full_name: string; position: string | null; avatar_url: string | null }
+
+export type UserListItem = UserProfile & {
   department: { id: string; name: string } | null
-  manager: { id: string; full_name: string; position: string | null; avatar_url: string | null } | null
 }
 
+export type UserDetail = UserListItem & {
+  manager: ManagerRef | null
+}
+
+/** @deprecated Use UserListItem (list) or UserDetail (single record) */
+export type UserWithRelations = UserDetail
+
 export interface DirectoryResult {
-  users: UserWithRelations[]
+  users: UserListItem[]
   total: number
 }
 
@@ -54,12 +62,12 @@ export async function listUsers(filters: DirectoryFilters): Promise<DirectoryRes
   if (error) throw error
 
   return {
-    users: (data ?? []) as unknown as UserWithRelations[],
+    users: (data ?? []) as UserListItem[],
     total: count ?? 0,
   }
 }
 
-export async function listAllActiveUsers(): Promise<UserWithRelations[]> {
+export async function listAllActiveUsers(): Promise<UserListItem[]> {
   const { data, error } = await supabase
     .from('users')
     .select('*, department:departments!department_id(id,name)')
@@ -67,17 +75,17 @@ export async function listAllActiveUsers(): Promise<UserWithRelations[]> {
     .is('deleted_at', null)
     .order('full_name')
   if (error) throw error
-  return (data ?? []) as unknown as UserWithRelations[]
+  return (data ?? []) as UserListItem[]
 }
 
-export async function getUser(id: string): Promise<UserWithRelations> {
+export async function getUser(id: string): Promise<UserDetail> {
   const { data, error } = await supabase
     .from('users')
     .select('*, department:departments!department_id(id,name), manager:manager_id(id,full_name,position,avatar_url)')
     .eq('id', id)
     .single()
   if (error) throw error
-  return data as unknown as UserWithRelations
+  return data as UserDetail
 }
 
 export async function updateEmployee(id: string, patch: Partial<UserProfile>): Promise<UserProfile> {
@@ -92,11 +100,12 @@ export async function updateEmployee(id: string, patch: Partial<UserProfile>): P
 }
 
 export async function deactivateEmployee(id: string): Promise<void> {
-  const { error } = await supabase
-    .from('users')
-    .update({ is_active: false, deleted_at: new Date().toISOString() })
-    .eq('id', id)
-  if (error) throw error
+  // Routed through a privileged Edge Function so deactivation also revokes the
+  // employee's auth access (ban), not just the profile flags. A bare table
+  // update would leave the terminated user able to sign in and read own data.
+  const { data, error } = await supabase.functions.invoke('admin-deactivate-user', { body: { id } })
+  if (error) throw new Error(data?.error ?? data?.message ?? error.message)
+  if (data?.error) throw new Error(data.error)
 }
 
 export async function uploadAvatar(userId: string, file: File): Promise<string> {

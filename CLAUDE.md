@@ -68,6 +68,8 @@ Before anything else, always:
 | `doc-writer` | `.claude/agents/doc-writer.md` | After docs-sync |
 | `unlock-checker` | `.claude/agents/unlock-checker.md` | On: Pass Phase[N] |
 | `meta-agent` | `.claude/agents/meta-agent.md` | When no existing agent covers a situation |
+| `security-reviewer` | `.claude/agents/security-reviewer.md` | On: user says "review security" (runs in Opus) |
+| `codebase-reviewer` | `.claude/agents/codebase-reviewer.md` | On: user says "review codebase" (runs in Opus) |
 
 ---
 
@@ -108,6 +110,24 @@ Before anything else, always:
 
 Any uncovered situation → invoke meta-agent, never handle silently.
 Log in handoff. Proposal written to `.claude/agents/suggested/`.
+
+---
+
+## Security Review Rule
+
+- When the user says **"review security"**, spawn the `security-reviewer` agent (`.claude/agents/security-reviewer.md`), which runs in **Opus**.
+- The agent first invokes the `agent-skills:security-and-hardening` skill, then audits the codebase for security risks and returns a report of findings with concrete suggested edits.
+- The agent is **advisory only** — it does not apply edits. The main agent receives the suggested edits, presents them to the user, and on the user's go-signal **applies the suggested edits**.
+- Ask before committing (staged-fix convention).
+
+---
+
+## Codebase Review Rule
+
+- When the user says **"review codebase"**, spawn the `codebase-reviewer` agent (`.claude/agents/codebase-reviewer.md`), which runs in **Opus**.
+- The agent first invokes the `javascript-typescript:typescript-advanced-types` skill, then reviews the codebase for code strength, validity, and cleanliness, and returns a report of findings with concrete suggested high-level edits.
+- The agent is **advisory only** — it does not apply edits. The main agent receives the suggested edits, presents them to the user, and on the user's go-signal **applies the suggested edits**.
+- Ask before committing (staged-fix convention).
 
 ---
 

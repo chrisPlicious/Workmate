@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { listUsers, listDepartments, DIRECTORY_PAGE_SIZE } from '@/lib/directory'
-import type { UserWithRelations } from '@/lib/directory'
+import type { UserListItem } from '@/lib/directory'
 import type { Department, UserProfile } from '@/types'
 
 function UserAvatar({ user }: { user: Pick<UserProfile, 'full_name' | 'avatar_url'> }) {
@@ -45,7 +45,7 @@ export default function DirectoryPage() {
   const [sort, setSort] = useState<SortOption>('name_asc')
   const [page, setPage] = useState(1)
 
-  const [users, setUsers] = useState<UserWithRelations[]>([])
+  const [users, setUsers] = useState<UserListItem[]>([])
   const [total, setTotal] = useState(0)
   const [departments, setDepartments] = useState<Department[]>([])
   const [loading, setLoading] = useState(true)

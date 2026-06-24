@@ -1,17 +1,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmail } from '../_shared/email.ts'
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders } from '../_shared/cors.ts'
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req)
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401, headers: cors })
+    return Response.json({ data: null, error: 'Unauthorized' }, { status: 401, headers: cors })
   }
 
   const anonClient = createClient(
@@ -21,19 +18,19 @@ Deno.serve(async (req) => {
   )
 
   const { data: { user: caller } } = await anonClient.auth.getUser()
-  if (!caller) return Response.json({ error: 'Unauthorized' }, { status: 401, headers: cors })
+  if (!caller) return Response.json({ data: null, error: 'Unauthorized' }, { status: 401, headers: cors })
 
   const { data: callerProfile } = await anonClient
     .from('users').select('role').eq('id', caller.id).single()
 
   if (!callerProfile || !['hr_admin', 'super_admin'].includes(callerProfile.role)) {
-    return Response.json({ error: 'Forbidden' }, { status: 403, headers: cors })
+    return Response.json({ data: null, error: 'Forbidden' }, { status: 403, headers: cors })
   }
 
   const serviceRoleKey = Deno.env.get('SERVICE_ROLE_KEY')
   if (!serviceRoleKey) {
     console.error('[admin-invite-user] SERVICE_ROLE_KEY secret not set')
-    return Response.json({ error: 'Server misconfiguration: SERVICE_ROLE_KEY not set' }, { status: 500, headers: cors })
+    return Response.json({ data: null, error: 'Server misconfiguration: SERVICE_ROLE_KEY not set' }, { status: 500, headers: cors })
   }
 
   const adminClient = createClient(
@@ -41,11 +38,25 @@ Deno.serve(async (req) => {
     serviceRoleKey,
   )
 
-  const body = await req.json()
+  let body: Partial<{
+    email: string; full_name: string; role: string; department_id: string | null
+    manager_id: string | null; position: string | null; phone: string | null
+    hire_date: string | null; birthday: string | null
+  }>
+  try {
+    body = await req.json()
+  } catch {
+    return Response.json({ data: null, error: 'Invalid request body' }, { status: 400, headers: cors })
+  }
   const { email, full_name, role, department_id, manager_id, position, phone, hire_date, birthday } = body
 
   if (!email || !full_name) {
-    return Response.json({ error: 'email and full_name are required' }, { status: 400, headers: cors })
+    return Response.json({ data: null, error: 'email and full_name are required' }, { status: 400, headers: cors })
+  }
+
+  const VALID_ROLES = ['employee', 'manager', 'hr_admin', 'ceo', 'super_admin']
+  if (role && !VALID_ROLES.includes(role)) {
+    return Response.json({ data: null, error: 'Invalid role' }, { status: 400, headers: cors })
   }
 
   // email_confirm: true — admin auto-confirms so user can reset password via forgot-password flow
@@ -59,7 +70,7 @@ Deno.serve(async (req) => {
   })
 
   if (createErr || !newUser) {
-    return Response.json({ error: createErr?.message ?? 'Failed to create user' }, { status: 400, headers: cors })
+    return Response.json({ data: null, error: createErr?.message ?? 'Failed to create user' }, { status: 400, headers: cors })
   }
 
   const { data: profile, error: updateErr } = await adminClient
@@ -70,7 +81,7 @@ Deno.serve(async (req) => {
     .single()
 
   if (updateErr) {
-    return Response.json({ error: updateErr.message }, { status: 400, headers: cors })
+    return Response.json({ data: null, error: updateErr.message }, { status: 400, headers: cors })
   }
 
   await anonClient.rpc('write_audit', {
@@ -140,5 +151,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return Response.json({ data: profile, emailWarning }, { headers: cors })
+  return Response.json({ data: profile, error: null, meta: { emailWarning } }, { headers: cors })
 })

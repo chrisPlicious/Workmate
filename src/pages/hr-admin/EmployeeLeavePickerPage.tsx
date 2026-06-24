@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listUsers } from '@/lib/directory'
-import type { UserWithRelations } from '@/lib/directory'
+import type { UserListItem } from '@/lib/directory'
 
 export default function EmployeeLeavePickerPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
-  const [users, setUsers] = useState<UserWithRelations[]>([])
+  const [users, setUsers] = useState<UserListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 

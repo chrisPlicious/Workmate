@@ -95,3 +95,9 @@ export interface CalendarRow {
   event_type: string
   is_tentative: boolean
 }
+
+export interface ConversationMessage {
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
+}

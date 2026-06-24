@@ -8,16 +8,18 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmail } from '../_shared/email.ts'
+import { corsHeaders } from '../_shared/cors.ts'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+// Rate limit: max sends per email within the window. Always returns 200 either
+// way, so this never reveals whether an address is registered.
+const RL_WINDOW_MIN = 15
+const RL_MAX_PER_EMAIL = 5
 
-const ok = () =>
-  Response.json({ ok: true }, { headers: { ...cors, 'Content-Type': 'application/json' } })
+const ok = (cors: Record<string, string>) =>
+  Response.json({ data: { ok: true }, error: null }, { headers: { ...cors, 'Content-Type': 'application/json' } })
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req)
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers: cors })
 
@@ -26,18 +28,34 @@ Deno.serve(async (req) => {
     const body = await req.json()
     email = String(body?.email ?? '').trim().toLowerCase()
   } catch {
-    return ok()
+    return ok(cors)
   }
-  if (!email) return ok()
+  if (!email) return ok(cors)
 
   const appUrl = Deno.env.get('APP_URL')
   const serviceRoleKey = Deno.env.get('SERVICE_ROLE_KEY')
   if (!appUrl || !serviceRoleKey) {
     console.error('[request-password-reset] APP_URL or SERVICE_ROLE_KEY not set')
-    return ok()
+    return ok(cors)
   }
 
   const adminClient = createClient(Deno.env.get('SUPABASE_URL')!, serviceRoleKey)
+
+  // Throttle reset emails per address (anti email-bombing). Service-role client
+  // is required — password_reset_attempts has RLS enabled with no policies.
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
+  const since = new Date(Date.now() - RL_WINDOW_MIN * 60_000).toISOString()
+  const { count } = await adminClient
+    .from('password_reset_attempts')
+    .select('id', { count: 'exact', head: true })
+    .eq('email', email)
+    .gte('created_at', since)
+  if ((count ?? 0) >= RL_MAX_PER_EMAIL) {
+    console.warn('[request-password-reset] rate limit hit for', email)
+    return ok(cors)
+  }
+  await adminClient.from('password_reset_attempts').insert({ email, ip })
+
   const redirectTo = `${appUrl.replace(/\/$/, '')}/set-password`
 
   const { data: linkData, error: linkErr } = await adminClient.auth.admin.generateLink({
@@ -50,7 +68,7 @@ Deno.serve(async (req) => {
   // Unknown email → generateLink errors. Swallow and still return 200.
   if (linkErr || !actionLink) {
     console.warn('[request-password-reset] no link for', email, linkErr?.message)
-    return ok()
+    return ok(cors)
   }
 
   try {
@@ -86,5 +104,5 @@ Deno.serve(async (req) => {
     console.error('[request-password-reset] email send failed:', err instanceof Error ? err.message : String(err))
   }
 
-  return ok()
+  return ok(cors)
 })
