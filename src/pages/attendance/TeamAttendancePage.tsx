@@ -20,7 +20,7 @@ function Avatar({ user }: { user: AttendanceLogWithUser['user'] }) {
     return <img src={user.avatar_url} alt={name} className="h-7 w-7 rounded-full object-cover" />
   }
   return (
-    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
+    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary">
       {initials}
     </div>
   )

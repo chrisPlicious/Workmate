@@ -7,6 +7,8 @@ import {
 } from '@/lib/notifications'
 import { useNotifications } from '@/contexts/NotificationsContext'
 import type { Notification } from '@/types'
+import EmptyState from '@/components/ui/EmptyState'
+import Skeleton from '@/components/ui/Skeleton'
 
 const TYPE_ICONS: Record<string, string> = {
   leave: 'event_available',
@@ -86,7 +88,7 @@ export default function NotificationsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-on-surface">Notifications</h1>
+          <h1 className="text-xl font-bold tracking-tight text-on-surface">Notifications</h1>
           {unreadCount > 0 && (
             <p className="text-sm text-on-surface-variant">{unreadCount} unread</p>
           )}
@@ -99,20 +101,23 @@ export default function NotificationsPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <span className="material-symbols-outlined animate-spin text-4xl text-primary">
-            progress_activity
-          </span>
+        <div className="card p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex gap-3">
+              <Skeleton className="h-8 w-8 rounded-full shrink-0" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3 w-2/3" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : notifications.length === 0 ? (
-        <div className="rounded-xl border border-outline-variant bg-white p-12 text-center">
-          <span className="material-symbols-outlined text-4xl text-on-surface-variant">
-            notifications_none
-          </span>
-          <p className="mt-2 text-sm text-on-surface-variant">No notifications yet</p>
+        <div className="card p-12">
+          <EmptyState icon="notifications_none" heading="No notifications yet" subtext="You're all caught up." />
         </div>
       ) : (
-        <div className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-white">
+        <div className="divide-y divide-outline rounded-xl border border-outline bg-white">
           {notifications.map((n) => (
             <div
               key={n.id}
@@ -135,7 +140,7 @@ export default function NotificationsPage() {
                 </div>
                 {n.type === 'payslip' && (
                   <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary">
-                    <span className="material-symbols-outlined text-white" style={{ fontSize: '9px' }}>
+                    <span className="material-symbols-outlined text-white" style={{ fontSize: 10 }}>
                       mail
                     </span>
                   </span>

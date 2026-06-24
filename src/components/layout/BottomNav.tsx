@@ -115,7 +115,7 @@ export default function BottomNav() {
                   <span className={['material-symbols-outlined icon-sm', isActive ? 'icon-filled' : ''].join(' ')}>
                     {item.icon}
                   </span>
-                  <span className="text-[10px] font-medium">{item.label}</span>
+                  <span className="text-xs font-medium">{item.label}</span>
                 </>
               )}
             </NavLink>
@@ -127,7 +127,7 @@ export default function BottomNav() {
               className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 rounded-lg transition-colors text-on-surface-variant"
             >
               <span className="material-symbols-outlined icon-sm">{item.icon}</span>
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span className="text-xs font-medium">{item.label}</span>
             </button>
           )
         )}
@@ -159,7 +159,7 @@ export default function BottomNav() {
         <div className="px-4 pb-2">
           {visibleSections.map((section) => (
             <div key={section.label} className="mb-4">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-outline-variant mb-2 px-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-2 px-1">
                 {section.label}
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -170,7 +170,7 @@ export default function BottomNav() {
                     className="flex flex-col items-center gap-1.5 rounded-xl p-3 text-on-surface-variant hover:bg-surface-low active:bg-surface-low transition-colors"
                   >
                     <span className="material-symbols-outlined text-xl">{item.icon}</span>
-                    <span className="text-[11px] font-medium text-center leading-tight">{item.label}</span>
+                    <span className="text-xs font-medium text-center leading-tight">{item.label}</span>
                   </button>
                 ))}
               </div>

@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { getPendingApprovalsForReviewer, approveLeaveRequest, rejectLeaveRequest } from '@/lib/leave'
 import type { LeaveRequestWithRelations } from '@/types'
 import { STATUS_LABELS, roleAtLeast } from '@/types'
+import EmptyState from '@/components/ui/EmptyState'
 
 function Avatar({ user }: { user: LeaveRequestWithRelations['user'] }) {
   if (!user) return null
@@ -129,14 +130,14 @@ function ReviewModal({ request, onClose, onDone }: ReviewModalProps) {
           <button
             onClick={() => handle('reject')}
             disabled={!!loading}
-            className="flex-1 rounded-lg border border-error px-4 py-2.5 text-sm font-medium text-error hover:bg-error-container/20 transition-colors disabled:opacity-50"
+            className="flex-1 rounded-lg border border-error px-4 py-2.5 text-sm font-medium text-error hover:bg-error-container/20 active:scale-[0.98] transition-all duration-150 disabled:opacity-50"
           >
             {loading === 'reject' ? 'Rejecting…' : 'Reject'}
           </button>
           <button
             onClick={() => handle('approve')}
             disabled={!!loading}
-            className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
+            className="flex-1 btn btn-primary disabled:opacity-50"
           >
             {loading === 'approve' ? 'Approving…' : isApprover ? 'Final Approve' : 'Approve'}
           </button>
@@ -224,7 +225,7 @@ export default function LeaveApprovalsPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-on-surface">Leave Approvals</h1>
+          <h1 className="text-xl font-bold tracking-tight text-on-surface">Leave Approvals</h1>
           <p className="text-sm text-on-surface-variant">Requests awaiting your action.</p>
         </div>
         <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700">
@@ -233,10 +234,8 @@ export default function LeaveApprovalsPage() {
       </div>
 
       {requests.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-outline-variant bg-surface-low p-12 text-center">
-          <span className="material-symbols-outlined text-outline icon-lg mb-2">check_circle</span>
-          <p className="text-sm font-medium text-on-surface-variant">All caught up!</p>
-          <p className="text-xs text-outline mt-1">No pending leave requests.</p>
+        <div className="card p-12">
+          <EmptyState icon="check_circle" heading="All caught up!" subtext="No pending leave requests." />
         </div>
       ) : (
         <div className="space-y-3">
@@ -251,7 +250,7 @@ export default function LeaveApprovalsPage() {
                   <p className="text-sm font-semibold text-on-surface">{r.user?.full_name}</p>
                   <StageBadge status={r.status} />
                 </div>
-                <p className="text-xs text-on-surface-variant truncate">
+                <p className="text-xs text-on-surface-variant truncate tabular">
                   {r.leave_type?.name} &nbsp;·&nbsp;
                   {r.start_date === r.end_date ? r.start_date : `${r.start_date} – ${r.end_date}`}
                   &nbsp;·&nbsp; {Number(r.hours_requested).toFixed(3)}h
@@ -267,7 +266,7 @@ export default function LeaveApprovalsPage() {
                 </p>
                 <button
                   onClick={() => setReviewing(r)}
-                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary hover:bg-primary-700 transition-colors"
+                  className="btn btn-primary text-xs px-3 py-1.5"
                 >
                   Review
                 </button>

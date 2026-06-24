@@ -129,7 +129,7 @@ export default function LoginPage() {
 
           {/* Heading */}
           <div className="mb-8">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface" style={{ textWrap: 'balance' } as React.CSSProperties}>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface [text-wrap:balance]">
               Welcome back
             </h1>
             <p className="mt-1.5 text-sm text-on-surface-variant">
@@ -153,7 +153,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
-                className="w-full rounded-xl border border-outline-variant bg-white px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-150"
+                className="w-full rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
               />
             </div>
 
@@ -212,15 +212,15 @@ export default function LoginPage() {
 
             {/* Error */}
             {error && (
-              <div className="flex items-center gap-2 rounded-xl border border-error/20 bg-error/10 px-4 py-3">
+              <div className="flex items-center gap-2 rounded-lg border border-error-container bg-error-container px-4 py-3">
                 <span className="material-symbols-outlined icon-sm text-error">error</span>
-                <p className="text-xs font-medium text-error">{error}</p>
+                <p className="text-xs font-medium text-on-error-container">{error}</p>
               </div>
             )}
 
             {/* Password-reset confirmation */}
             {resetMsg && (
-              <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/10 px-4 py-3">
+              <div className="flex items-center gap-2 rounded-lg border border-primary-100 bg-primary-50 px-4 py-3">
                 <span className="material-symbols-outlined icon-sm text-primary">mail</span>
                 <p className="text-xs font-medium text-primary">{resetMsg}</p>
               </div>
@@ -230,7 +230,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
                 <span className="material-symbols-outlined icon-sm animate-spin">progress_activity</span>
@@ -246,7 +246,7 @@ export default function LoginPage() {
             <span className="font-medium text-primary">Contact your HR administrator.</span>
           </p>
 
-          <p className="mt-5 text-center text-[11px] text-outline">
+          <p className="mt-5 text-center text-xs text-on-surface-variant">
             © {new Date().getFullYear()} Workmate · {ROLE_LABELS.employee} Portal
           </p>
         </div>

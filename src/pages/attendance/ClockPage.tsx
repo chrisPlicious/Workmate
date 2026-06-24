@@ -9,6 +9,7 @@ import {
 } from '@/lib/attendance'
 import type { AttendanceLog, CompanySettings } from '@/types'
 import { ATTENDANCE_STATUS_LABELS, ATTENDANCE_STATUS_COLORS } from '@/types'
+import EmptyState from '@/components/ui/EmptyState'
 
 function StatusBadge({ status }: { status: AttendanceLog['status'] }) {
   return (
@@ -118,12 +119,12 @@ export default function ClockPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-bold text-on-surface">Attendance</h1>
+        <h1 className="text-xl font-bold tracking-tight text-on-surface">Attendance</h1>
         <p className="mt-0.5 text-sm text-on-surface-variant">{today}</p>
       </div>
 
       {/* Clock card */}
-      <div className="rounded-xl border border-outline-variant bg-white p-6 text-center">
+      <div className="card p-6 text-center">
         <p className="text-4xl font-bold tabular-nums text-on-surface">{now}</p>
         <p className="mt-1 text-xs text-on-surface-variant">{tz}</p>
 
@@ -160,12 +161,12 @@ export default function ClockPage() {
             <button
               onClick={handleClockIn}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-8 py-3 text-base font-semibold text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50"
+              className="btn btn-primary px-8 py-3 text-base disabled:opacity-50"
             >
               {busy ? (
-                <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin icon-md">progress_activity</span>
               ) : (
-                <span className="material-symbols-outlined text-[20px]">login</span>
+                <span className="material-symbols-outlined icon-md">login</span>
               )}
               {busy ? 'Clocking in…' : 'Clock In'}
             </button>
@@ -175,12 +176,12 @@ export default function ClockPage() {
             <button
               onClick={handleClockOut}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-xl border border-outline-variant bg-white px-8 py-3 text-base font-semibold text-on-surface hover:bg-surface-low transition-colors disabled:opacity-50"
+              className="btn btn-secondary px-8 py-3 text-base disabled:opacity-50"
             >
               {busy ? (
-                <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin icon-md">progress_activity</span>
               ) : (
-                <span className="material-symbols-outlined text-[20px]">logout</span>
+                <span className="material-symbols-outlined icon-md">logout</span>
               )}
               {busy ? 'Clocking out…' : 'Clock Out'}
             </button>
@@ -198,7 +199,7 @@ export default function ClockPage() {
         {/* GPS required notice */}
         {settings?.gps_required && !isClockedIn && (
           <p className="mt-3 text-xs text-on-surface-variant">
-            <span className="material-symbols-outlined text-[14px] align-middle">location_on</span>{' '}
+            <span className="material-symbols-outlined icon-sm align-middle">location_on</span>{' '}
             Location will be requested on clock-in.
           </p>
         )}
@@ -215,13 +216,12 @@ export default function ClockPage() {
       <div>
         <h2 className="mb-3 text-sm font-semibold text-on-surface">Recent Attendance</h2>
         {history.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-outline-variant bg-surface-low p-8 text-center">
-            <span className="material-symbols-outlined text-outline icon-lg mb-2">schedule</span>
-            <p className="text-sm text-on-surface-variant">No attendance records yet.</p>
+          <div className="card p-8">
+            <EmptyState icon="schedule" heading="No attendance records yet" subtext="Clock in to start tracking attendance." />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-outline-variant bg-white">
-            <table className="min-w-full divide-y divide-outline-variant">
+          <div className="card overflow-hidden">
+            <table className="min-w-full divide-y divide-outline">
               <thead className="bg-surface-low">
                 <tr>
                   {['Date', 'Status', 'Clock In', 'Clock Out'].map((h) => (
@@ -234,7 +234,7 @@ export default function ClockPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-outline">
                 {history.map((row) => (
                   <tr key={row.id} className="hover:bg-surface-low transition-colors">
                     <td className="px-4 py-3 text-sm font-medium text-on-surface whitespace-nowrap">
@@ -245,10 +245,10 @@ export default function ClockPage() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusBadge status={row.status} />
                     </td>
-                    <td className="px-4 py-3 text-sm text-on-surface-variant whitespace-nowrap">
+                    <td className="px-4 py-3 text-sm text-on-surface-variant tabular whitespace-nowrap">
                       {formatTime(row.clock_in_at, tz)}
                     </td>
-                    <td className="px-4 py-3 text-sm text-on-surface-variant whitespace-nowrap">
+                    <td className="px-4 py-3 text-sm text-on-surface-variant tabular whitespace-nowrap">
                       {formatTime(row.clock_out_at, tz)}
                     </td>
                   </tr>

@@ -344,10 +344,10 @@ export default function FileLeaveForEmployeePage() {
                           { label: 'Balance', value: rem, highlight: true },
                         ].map(({ label, value, highlight }) => (
                           <div key={label}>
-                            <p className={`text-sm font-bold ${highlight ? 'text-primary' : 'text-on-surface'}`}>
+                            <p className={`text-sm font-bold tabular ${highlight ? 'text-primary' : 'text-on-surface'}`}>
                               {value.toFixed(3)}
                             </p>
-                            <p className="text-[9px] text-on-surface-variant mt-0.5">{label}</p>
+                            <p className="text-xs text-on-surface-variant mt-0.5">{label}</p>
                           </div>
                         ))}
                       </div>

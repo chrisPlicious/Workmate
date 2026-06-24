@@ -8,7 +8,7 @@ import type { AiMessage, AiSourceRef, ProposedAction } from '@/types'
 const LABEL_COLORS: Record<string, string> = {
   policy: 'bg-primary/10 text-primary',
   onboarding: 'bg-green-100 text-green-700',
-  handbook: 'bg-secondary/10 text-secondary',
+  handbook: 'bg-primary-50 text-primary-700',
   benefits: 'bg-amber-100 text-amber-700',
 }
 

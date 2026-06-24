@@ -127,9 +127,9 @@ export default function Sidebar() {
   })
 
   return (
-    <aside className="flex w-[240px] shrink-0 flex-col glass z-20 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+    <aside className="flex w-[240px] shrink-0 flex-col bg-white border-r border-outline z-20 shadow-xs">
       {/* Brand */}
-      <div className="flex items-center gap-3 border-b border-white/30 px-5 py-5">
+      <div className="flex items-center gap-3 border-b border-outline px-5 py-5">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center">
           <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Workmate" className="h-9 w-9 object-contain" />
         </div>
@@ -141,7 +141,7 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-4">
-        <div className="px-6 mb-2 text-[10px] font-bold uppercase tracking-wider text-outline-variant">
+        <div className="px-6 mb-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
           Menu
         </div>
 
@@ -154,10 +154,10 @@ export default function Sidebar() {
                 end={entry.to === '/'}
                 className={({ isActive }) =>
                   [
-                    'flex items-center gap-3 px-3 py-2.5 mx-3 mb-1 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer',
+                    'flex items-center gap-3 px-3 py-2.5 mx-3 mb-1 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer border-l-2',
                     isActive
-                      ? 'bg-white shadow-sm text-primary ring-1 ring-white/50'
-                      : 'text-on-surface-variant hover:bg-white/40 hover:text-on-surface',
+                      ? 'bg-primary-50 text-primary border-primary'
+                      : 'text-on-surface-variant hover:bg-surface-low hover:text-on-surface border-transparent',
                   ].join(' ')
                 }
               >
@@ -177,11 +177,11 @@ export default function Sidebar() {
                 onClick={() => toggleGroup(entry.label)}
                 aria-expanded={isOpen}
                 className={[
-                  'flex items-center gap-3 px-3 py-2.5 mx-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer',
+                  'flex items-center gap-3 px-3 py-2.5 mx-3 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer border-l-2',
                   'w-[calc(100%-24px)]',
                   hasActiveChild
-                    ? 'text-primary bg-primary/8'
-                    : 'text-on-surface-variant hover:bg-white/40 hover:text-on-surface',
+                    ? 'text-primary bg-primary-50 border-primary'
+                    : 'text-on-surface-variant hover:bg-surface-low hover:text-on-surface border-transparent',
                 ].join(' ')}
               >
                 <span className="material-symbols-outlined icon-md">{entry.icon}</span>
@@ -197,7 +197,7 @@ export default function Sidebar() {
               </button>
 
               {isOpen && (
-                <div className="ml-6 mt-0.5 mb-1 border-l-2 border-primary/20 pl-1">
+                <div className="ml-6 mt-0.5 mb-1 border-l border-outline pl-1">
                   {visibleItems.map((item) => (
                     <NavLink
                       key={item.label}
@@ -205,10 +205,10 @@ export default function Sidebar() {
                       end={item.to === '/'}
                       className={({ isActive }) =>
                         [
-                          'flex items-center gap-2.5 px-3 py-2 mx-1 mb-0.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer',
+                          'flex items-center gap-2.5 px-3 py-2 mx-1 mb-0.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer',
                           isActive
-                            ? 'bg-white shadow-sm text-primary ring-1 ring-white/50'
-                            : 'text-on-surface-variant hover:bg-white/40 hover:text-on-surface',
+                            ? 'bg-primary-50 text-primary'
+                            : 'text-on-surface-variant hover:bg-surface-low hover:text-on-surface',
                         ].join(' ')
                       }
                     >
@@ -224,28 +224,28 @@ export default function Sidebar() {
       </nav>
 
       {/* User footer */}
-      <div className="border-t border-white/30 p-4">
+      <div className="border-t border-outline p-4">
         <div className="mb-3 flex items-center gap-3">
           {user.avatar_url ? (
             <img
               src={user.avatar_url}
               alt={user.full_name}
-              className="h-9 w-9 rounded-full object-cover ring-2 ring-white"
+              className="h-9 w-9 rounded-full object-cover ring-2 ring-outline"
             />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 text-xs font-bold text-primary ring-2 ring-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary ring-2 ring-outline">
               {initials}
             </div>
           )}
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-on-surface">{user.full_name}</p>
-            <p className="truncate text-[11px] font-medium text-primary">{ROLE_LABELS[user.role]}</p>
+            <p className="truncate text-xs font-medium text-primary">{ROLE_LABELS[user.role]}</p>
           </div>
         </div>
         <button
           onClick={signOut}
           aria-label="Sign out"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/50 px-3 py-2 text-sm font-medium text-on-surface-variant hover:bg-white hover:text-error hover:shadow-sm transition-all duration-200 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-outline bg-white px-3 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-low hover:text-error transition-all duration-150 cursor-pointer"
         >
           <span className="material-symbols-outlined icon-sm">logout</span>
           Sign out

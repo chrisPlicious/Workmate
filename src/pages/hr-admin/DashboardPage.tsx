@@ -31,14 +31,14 @@ function MetricCardView({
   loading: boolean
 }) {
   const content = (
-    <div className="rounded-xl border border-outline-variant bg-white p-4 hover:border-primary/40 transition-colors">
+    <div className="card p-4 hover:border-primary/40 transition-colors">
       <div className="flex items-start justify-between">
         <p className="text-xs text-on-surface-variant">{label}</p>
-        <span className="material-symbols-outlined text-primary/60 text-[20px]">{icon}</span>
+        <span className="material-symbols-outlined text-primary/60 icon-md">{icon}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold text-on-surface">
+      <p className="mt-2 text-2xl font-bold tabular text-on-surface">
         {loading || value === undefined ? (
-          <span className="inline-block h-7 w-12 animate-pulse rounded bg-outline-variant/40" />
+          <span className="inline-block h-7 w-12 animate-pulse rounded bg-surface-low" />
         ) : (
           format(value)
         )}
@@ -68,7 +68,7 @@ export default function HrAdminDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-on-surface">HR Admin Dashboard</h1>
+        <h1 className="text-xl font-bold tracking-tight text-on-surface">HR Admin Dashboard</h1>
         <p className="mt-1 text-sm text-on-surface-variant">Welcome, {user?.full_name}</p>
       </div>
 
@@ -94,7 +94,7 @@ export default function HrAdminDashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Quick links */}
-        <div className="rounded-xl border border-outline-variant bg-white p-4">
+        <div className="card p-4">
           <h2 className="mb-3 text-sm font-semibold text-on-surface">Reports</h2>
           <div className="space-y-2">
             {[
@@ -107,7 +107,7 @@ export default function HrAdminDashboardPage() {
                 to={link.to}
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-low hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">{link.icon}</span>
+                <span className="material-symbols-outlined icon-sm">{link.icon}</span>
                 {link.label}
               </Link>
             ))}
@@ -115,7 +115,7 @@ export default function HrAdminDashboardPage() {
         </div>
 
         {/* Management links */}
-        <div className="rounded-xl border border-outline-variant bg-white p-4">
+        <div className="card p-4">
           <h2 className="mb-3 text-sm font-semibold text-on-surface">Management</h2>
           <div className="space-y-2">
             {[
@@ -129,7 +129,7 @@ export default function HrAdminDashboardPage() {
                 to={link.to}
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-low hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">{link.icon}</span>
+                <span className="material-symbols-outlined icon-sm">{link.icon}</span>
                 {link.label}
               </Link>
             ))}

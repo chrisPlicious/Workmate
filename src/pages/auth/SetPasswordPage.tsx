@@ -129,7 +129,7 @@ export default function SetPasswordPage() {
             </p>
             <button
               onClick={() => navigate('/login', { replace: true })}
-              className="mt-6 w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-3.5 text-sm font-semibold text-white transition-all hover:opacity-90"
+              className="mt-6 w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 active:scale-[0.98]"
             >
               Go to login
             </button>
@@ -174,7 +174,7 @@ export default function SetPasswordPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 8 characters"
-                    className="w-full rounded-xl border border-outline-variant bg-white px-4 py-3 pr-11 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                    className="w-full rounded-lg border border-outline bg-white px-4 py-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                   />
                   <button
                     type="button"
@@ -204,21 +204,21 @@ export default function SetPasswordPage() {
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full rounded-xl border border-outline-variant bg-white px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                  className="w-full rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                 />
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 rounded-xl border border-error/20 bg-error/10 px-4 py-3">
+                <div className="flex items-center gap-2 rounded-lg border border-error-container bg-error-container px-4 py-3">
                   <span className="material-symbols-outlined icon-sm text-error">error</span>
-                  <p className="text-xs font-medium text-error">{error}</p>
+                  <p className="text-xs font-medium text-on-error-container">{error}</p>
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={status === 'saving'}
-                className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 py-3.5 text-sm font-semibold text-white transition-all hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-600 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {status === 'saving' ? (
                   <span className="material-symbols-outlined icon-sm animate-spin">

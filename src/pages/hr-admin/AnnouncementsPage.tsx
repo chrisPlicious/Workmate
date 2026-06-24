@@ -158,7 +158,7 @@ export default function AnnouncementsPage() {
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold text-on-surface">{a.title}</p>
                 {a.target_role && (
-                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium capitalize text-primary">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium capitalize text-primary">
                     {a.target_role}
                   </span>
                 )}
