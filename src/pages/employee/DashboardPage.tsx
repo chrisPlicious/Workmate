@@ -6,6 +6,7 @@ import { getMyBalances, getMyLeaveRequests } from '@/lib/leave'
 import { getMyOnboardingProgress } from '@/lib/onboarding'
 import type { AttendanceLog, LeaveBalanceWithType, LeaveRequestWithRelations, OnboardingProgressWithTask } from '@/types'
 import type { CompanySettings } from '@/types'
+import EmptyState from '@/components/ui/EmptyState'
 
 function QuickActionCard({
   icon,
@@ -47,7 +48,7 @@ const ATTENDANCE_STATUS_COLOR: Record<string, string> = {
   late: 'bg-warning/10 text-warning',
   absent: 'bg-error/10 text-error',
   on_leave: 'bg-primary/10 text-primary',
-  half_day: 'bg-secondary/10 text-secondary',
+  half_day: 'bg-primary-50 text-primary-700',
 }
 
 function fmtTime(ts: string | null, timezone: string) {
@@ -113,7 +114,7 @@ export default function EmployeeDashboardPage() {
     <div className="space-y-6">
       {/* Greeting */}
       <div>
-        <h1 className="text-xl font-bold text-on-surface">
+        <h1 className="text-xl font-bold tracking-tight text-on-surface [text-wrap:balance]">
           {greeting}, {firstName}
         </h1>
         <p className="mt-1 text-sm text-on-surface-variant">
@@ -162,7 +163,7 @@ export default function EmployeeDashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Today's Attendance */}
-        <div className="glass-panel rounded-2xl p-6">
+        <div className="glass-panel p-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-on-surface">Today's Attendance</h3>
             <button
@@ -194,7 +195,7 @@ export default function EmployeeDashboardPage() {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-on-surface-variant">Not clocked in today.</p>
+            <EmptyState icon="schedule" heading="Not clocked in today" subtext="Use Clock in to record your attendance." />
           )}
 
           {/* Recent 4 days */}
@@ -213,7 +214,7 @@ export default function EmployeeDashboardPage() {
         </div>
 
         {/* Leave Balances */}
-        <div className="glass-panel rounded-2xl p-6">
+        <div className="glass-panel p-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-on-surface">Leave Balances</h3>
             <button
@@ -231,7 +232,7 @@ export default function EmployeeDashboardPage() {
               ))}
             </div>
           ) : balances.length === 0 ? (
-            <p className="text-xs text-on-surface-variant">No leave balances found.</p>
+            <EmptyState icon="event_available" heading="No leave balances" subtext="Leave balances will appear here once configured." />
           ) : (
             <div className="space-y-3">
               {balances.slice(0, 4).map((b) => {
@@ -277,7 +278,7 @@ export default function EmployeeDashboardPage() {
 
         {/* Onboarding Progress */}
         {!obComplete && (
-          <div className="glass-panel rounded-2xl p-6">
+          <div className="glass-panel p-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-on-surface">Onboarding</h3>
               <button
@@ -311,12 +312,12 @@ export default function EmployeeDashboardPage() {
                     .slice(0, 3)
                     .map((o) => (
                       <div key={o.id} className="flex items-center gap-2 text-xs">
-                        <span className="material-symbols-outlined text-outline" style={{ fontSize: 14 }}>
+                        <span className="material-symbols-outlined icon-sm text-on-surface-variant">
                           radio_button_unchecked
                         </span>
                         <span className="text-on-surface truncate">{o.task?.title}</span>
                         {o.task?.is_required && (
-                          <span className="ml-auto shrink-0 rounded-full bg-error/10 px-1.5 py-0.5 text-[10px] font-medium text-error">
+                          <span className="ml-auto shrink-0 rounded-full bg-error/10 px-1.5 py-0.5 text-xs font-medium text-error">
                             Required
                           </span>
                         )}
@@ -330,8 +331,8 @@ export default function EmployeeDashboardPage() {
 
         {/* If onboarding complete, show a completion card */}
         {obComplete && !loading && obTotal > 0 && (
-          <div className="glass-panel border-success/30 bg-success/5 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-            <span className="material-symbols-outlined text-success mb-2" style={{ fontSize: 32 }}>
+          <div className="glass-panel border-success/30 bg-success/5 p-6 flex flex-col items-center justify-center text-center">
+            <span className="material-symbols-outlined text-success mb-2 icon-lg">
               task_alt
             </span>
             <p className="text-sm font-semibold text-success">Onboarding complete!</p>

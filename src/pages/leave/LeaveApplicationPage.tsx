@@ -114,7 +114,7 @@ export default function LeaveApplicationPage() {
           <span className="material-symbols-outlined icon-sm">arrow_back</span>
         </button>
         <div>
-          <h1 className="text-xl font-bold text-on-surface">Apply for Leave</h1>
+          <h1 className="text-xl font-bold tracking-tight text-on-surface">Apply for Leave</h1>
           <p className="text-sm text-on-surface-variant">Save a draft, then endorse it from Leave History to submit for approval.</p>
         </div>
       </div>
@@ -128,7 +128,7 @@ export default function LeaveApplicationPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Form */}
         <div className="lg:col-span-8">
-          <div className="rounded-xl border border-outline-variant bg-white p-6">
+          <div className="card p-6">
             <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
               {/* Leave Type */}
               <div className="flex flex-col gap-1.5">
@@ -142,7 +142,7 @@ export default function LeaveApplicationPage() {
                       setLeaveTypeId(e.target.value)
                     }}
                     required
-                    className="w-full appearance-none rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full appearance-none rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                   >
                     <option value="">Select a leave type</option>
                     {leaveTypes.map((t) => (
@@ -173,7 +173,7 @@ export default function LeaveApplicationPage() {
                     required
                     min={dateBounds.min}
                     max={dateBounds.max}
-                    className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -187,7 +187,7 @@ export default function LeaveApplicationPage() {
                     required
                     min={startDate || dateBounds.min}
                     max={dateBounds.max}
-                    className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                   />
                 </div>
               </div>
@@ -203,7 +203,7 @@ export default function LeaveApplicationPage() {
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     required
-                    className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -215,7 +215,7 @@ export default function LeaveApplicationPage() {
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     required
-                    className="rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                   />
                 </div>
               </div>
@@ -248,25 +248,25 @@ export default function LeaveApplicationPage() {
                   onChange={(e) => setReason(e.target.value)}
                   rows={4}
                   placeholder="Provide details for your manager…"
-                  className="resize-none rounded-lg border border-outline-variant bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="resize-none rounded-lg border border-outline bg-white px-4 py-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all duration-150"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-end gap-3 border-t border-outline-variant pt-4">
+              <div className="flex items-center justify-end gap-3 border-t border-outline pt-4">
                 <button
                   type="button"
                   onClick={() => navigate('/leave')}
-                  className="rounded-lg px-5 py-2.5 text-sm font-medium text-on-surface-variant hover:bg-surface-low transition-colors"
+                  className="btn btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
+                  className="btn btn-primary disabled:opacity-50"
                 >
-                  <span className="material-symbols-outlined text-[18px]">save</span>
+                  <span className="material-symbols-outlined icon-sm">save</span>
                   {submitting ? 'Saving…' : 'Save'}
                 </button>
               </div>
@@ -288,7 +288,7 @@ export default function LeaveApplicationPage() {
                 {selectedType?.name} — Available
               </p>
               <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-bold">
+                <span className="text-3xl font-bold tabular">
                   {remainingHours !== null ? remainingHours.toFixed(3) : '—'}
                 </span>
                 <span className="text-base opacity-80">hours</span>
@@ -303,11 +303,11 @@ export default function LeaveApplicationPage() {
 
           {/* All balances list */}
           {balances.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-outline-variant bg-white">
-              <div className="border-b border-outline-variant bg-surface-low px-4 py-3">
+            <div className="card overflow-hidden">
+              <div className="border-b border-outline bg-surface-low px-4 py-3">
                 <p className="text-xs font-semibold text-on-surface">Your Allowances</p>
               </div>
-              <ul className="divide-y divide-outline-variant">
+              <ul className="divide-y divide-outline">
                 {balances.map((b) => {
                   const rem = b.entitled_hours - b.used_hours - b.pending_hours
                   return (

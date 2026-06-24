@@ -113,7 +113,7 @@ export default function ProfilePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Main profile card */}
-        <div className="lg:col-span-8 bg-white rounded-xl border border-outline-variant p-6 flex flex-col sm:flex-row gap-6 items-start relative overflow-hidden">
+        <div className="lg:col-span-8 card p-6 flex flex-col sm:flex-row gap-6 items-start relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-full -z-0 pointer-events-none" />
 
           {/* Avatar with upload */}
@@ -146,14 +146,14 @@ export default function ProfilePage() {
           <div className="flex-1 relative z-10 min-w-0">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
               <div className="min-w-0">
-                <h2 className="text-3xl font-bold text-on-surface truncate">{profile.full_name}</h2>
+                <h2 className="text-3xl font-bold tracking-tight text-on-surface truncate">{profile.full_name}</h2>
                 <p className="text-base text-primary font-medium mt-0.5">{profile.position ?? '—'}</p>
                 <p className="text-sm text-on-surface-variant mt-1">{profile.email}</p>
               </div>
               {canManage && (
                 <button
                   onClick={() => navigate(`/hr-admin/employees/${profile.id}/edit`)}
-                  className="flex items-center gap-1.5 px-4 py-2 border border-outline-variant text-primary rounded-lg text-sm font-medium hover:bg-surface-container-low transition-colors flex-shrink-0"
+                  className="btn btn-secondary flex-shrink-0"
                 >
                   <span className="material-symbols-outlined text-base">edit</span> Edit
                 </button>
@@ -186,7 +186,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Quick info card */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-outline-variant p-6 flex flex-col">
+        <div className="lg:col-span-4 card p-6 flex flex-col">
           <h3 className="text-lg font-semibold text-on-surface flex items-center gap-2 mb-4">
             <span className="material-symbols-outlined text-primary">badge</span>
             Employee Info
@@ -210,8 +210,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Contact information */}
-        <div className="lg:col-span-6 bg-white rounded-xl border border-outline-variant p-6">
-          <h3 className="text-lg font-semibold text-on-surface mb-4 border-b border-outline-variant pb-2">
+        <div className="lg:col-span-6 card p-6">
+          <h3 className="text-lg font-semibold text-on-surface mb-4 border-b border-outline pb-2">
             Contact Information
           </h3>
           <div className="space-y-4">
@@ -255,8 +255,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Employment details */}
-        <div className="lg:col-span-6 bg-white rounded-xl border border-outline-variant p-6">
-          <h3 className="text-lg font-semibold text-on-surface mb-4 border-b border-outline-variant pb-2">
+        <div className="lg:col-span-6 card p-6">
+          <h3 className="text-lg font-semibold text-on-surface mb-4 border-b border-outline pb-2">
             Employment Details
           </h3>
           <div className="grid grid-cols-2 gap-y-4 gap-x-6">
@@ -284,7 +284,7 @@ export default function ProfilePage() {
                 <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">
                   Manager
                 </p>
-                <div className="flex items-center gap-3 bg-surface-container-low p-3 rounded-lg border border-outline-variant/50">
+                <div className="flex items-center gap-3 bg-surface-low p-3 rounded-lg border border-outline">
                   <div className="w-8 h-8 rounded-full overflow-hidden bg-surface-variant shrink-0">
                     <UserAvatar user={profile.manager} className="w-full h-full text-sm" />
                   </div>

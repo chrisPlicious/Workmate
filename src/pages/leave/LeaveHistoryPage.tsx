@@ -22,10 +22,10 @@ function BalanceCard({ balance }: { balance: LeaveBalanceWithType }) {
           { label: 'Balance', value: remaining, highlight: true },
         ].map(({ label, value, highlight }) => (
           <div key={label}>
-            <p className={`text-lg font-bold ${highlight ? 'text-primary' : 'text-on-surface'}`}>
+            <p className={`text-lg font-bold tabular ${highlight ? 'text-primary' : 'text-on-surface'}`}>
               {value.toFixed(3)}
             </p>
-            <p className="text-[10px] text-on-surface-variant mt-0.5">{label}</p>
+            <p className="text-xs text-on-surface-variant mt-0.5">{label}</p>
           </div>
         ))}
       </div>
@@ -119,17 +119,17 @@ export default function LeaveHistoryPage() {
           {HR_ROLES.includes(user?.role as typeof HR_ROLES[number]) && (
             <Link
               to="/leave/file-for-employee"
-              className="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-white px-4 py-2 text-sm font-medium text-on-surface hover:bg-surface-low transition-colors"
+              className="btn btn-secondary"
             >
-              <span className="material-symbols-outlined text-[18px]">person_add</span>
+              <span className="material-symbols-outlined icon-sm">person_add</span>
               File Leave for Employee
             </Link>
           )}
           <Link
             to="/leave/apply"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-700 transition-colors"
+            className="btn btn-primary"
           >
-            <span className="material-symbols-outlined text-[18px]">add</span>
+            <span className="material-symbols-outlined icon-sm">add</span>
             Apply for Leave
           </Link>
         </div>

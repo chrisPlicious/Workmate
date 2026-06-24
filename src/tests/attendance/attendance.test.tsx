@@ -254,7 +254,7 @@ describe('ClockPage', () => {
     const { default: ClockPage } = await import('@/pages/attendance/ClockPage')
     render(<MemoryRouter><ClockPage /></MemoryRouter>)
 
-    expect(await screen.findByText('No attendance records yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No attendance records yet')).toBeInTheDocument()
   })
 
   it('shows error when clock-in fails', async () => {

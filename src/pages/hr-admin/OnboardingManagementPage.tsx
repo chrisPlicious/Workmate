@@ -275,7 +275,7 @@ export default function OnboardingManagementPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-on-surface">{task.title}</span>
                     {task.is_required && (
-                      <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
+                      <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-600">
                         Required
                       </span>
                     )}
@@ -394,13 +394,13 @@ export default function OnboardingManagementPage() {
                                   </span>
                                 )}
                                 {p.task.category && (
-                                  <span className="rounded-full bg-surface-low border border-outline-variant px-1.5 py-0.5 text-[10px] text-on-surface-variant">
+                                  <span className="rounded-full bg-surface-low border border-outline-variant px-1.5 py-0.5 text-xs text-on-surface-variant">
                                     {p.task.category}
                                   </span>
                                 )}
                               </div>
                               {p.is_complete && p.completed_at && (
-                                <p className="text-[10px] text-on-surface-variant">
+                                <p className="text-xs text-on-surface-variant">
                                   Completed {new Date(p.completed_at).toLocaleDateString()}
                                 </p>
                               )}

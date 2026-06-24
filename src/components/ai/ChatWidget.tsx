@@ -12,7 +12,7 @@ interface MessageWithSources extends AiMessage {
 const LABEL_COLORS: Record<string, string> = {
   policy: 'bg-primary/10 text-primary',
   onboarding: 'bg-green-100 text-green-700',
-  handbook: 'bg-secondary/10 text-secondary',
+  handbook: 'bg-primary-50 text-primary-700',
   benefits: 'bg-amber-100 text-amber-700',
 }
 
@@ -225,7 +225,7 @@ function ChatWidgetInner() {
                   <span className="material-symbols-outlined text-2xl text-primary">auto_awesome</span>
                 </div>
                 <p className="text-xs font-medium text-on-surface">How can I help you?</p>
-                <p className="text-[11px] text-on-surface-variant">Ask about leave, attendance, policies, or file an action.</p>
+                <p className="text-xs text-on-surface-variant">Ask about leave, attendance, policies, or file an action.</p>
               </div>
             ) : (
               messages.map((msg, i) => (
@@ -248,7 +248,7 @@ function ChatWidgetInner() {
                               strong: ({node: _n, ...props}) => <strong className="font-bold" {...props} />,
                               a: ({node: _n, ...props}) => <a className="text-primary hover:underline" {...props} />,
                               code: ({node: _n, children, ...props}) => (
-                                <code className="bg-surface-variant px-1 py-0.5 rounded text-[10px] font-mono" {...props}>{children}</code>
+                                <code className="bg-surface-variant px-1 py-0.5 rounded text-xs font-mono" {...props}>{children}</code>
                               ),
                             }}
                           >
@@ -262,10 +262,10 @@ function ChatWidgetInner() {
                     {msg.role === 'assistant' && (
                       <button
                         onClick={() => copyMessage(msg.content, i)}
-                        className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px] text-on-surface-variant hover:bg-surface-low transition-colors"
+                        className="flex items-center gap-0.5 rounded px-1 py-0.5 text-xs text-on-surface-variant hover:bg-surface-low transition-colors"
                         title="Copy message"
                       >
-                        <span className="material-symbols-outlined text-[11px]">
+                        <span className="material-symbols-outlined icon-sm">
                           {copiedIndex === i ? 'check' : 'content_copy'}
                         </span>
                         {copiedIndex === i ? <span>Copied</span> : null}
@@ -274,7 +274,7 @@ function ChatWidgetInner() {
                     {msg.sources && msg.sources.length > 0 && (
                       <div className="flex flex-wrap gap-1 px-1">
                         {msg.sources.map((s, si) => (
-                          <span key={si} className={`rounded-full px-2 py-0.5 text-[9px] font-medium ${LABEL_COLORS[s.doc_label] ?? 'bg-gray-100 text-gray-600'}`}>
+                          <span key={si} className={`rounded-full px-2 py-0.5 text-xs font-medium ${LABEL_COLORS[s.doc_label] ?? 'bg-gray-100 text-gray-600'}`}>
                             {s.doc_title}
                           </span>
                         ))}
@@ -298,7 +298,7 @@ function ChatWidgetInner() {
                 </div>
                 <button
                   onClick={stopSending}
-                  className="flex items-center gap-0.5 rounded-lg border border-outline-variant px-2 py-1 text-[10px] text-on-surface-variant hover:bg-surface-low transition-colors"
+                  className="flex items-center gap-0.5 rounded-lg border border-outline-variant px-2 py-1 text-xs text-on-surface-variant hover:bg-surface-low transition-colors"
                   title="Stop generating"
                 >
                   <span className="material-symbols-outlined text-xs">stop_circle</span>
@@ -317,12 +317,12 @@ function ChatWidgetInner() {
                   </p>
                 </div>
                 {pendingActions.length === 1 ? (
-                  <p className="text-[11px] text-amber-800 leading-relaxed">{pendingActions[0].summary}</p>
+                  <p className="text-xs text-amber-800 leading-relaxed">{pendingActions[0].summary}</p>
                 ) : (
                   <ol className="space-y-1 list-none">
                     {pendingActions.map((a, i) => (
-                      <li key={i} className="flex items-start gap-1.5 text-[11px] text-amber-800">
-                        <span className="shrink-0 flex h-4 w-4 items-center justify-center rounded-full bg-amber-200 text-amber-900 text-[9px] font-bold mt-0.5">{i + 1}</span>
+                      <li key={i} className="flex items-start gap-1.5 text-xs text-amber-800">
+                        <span className="shrink-0 flex h-4 w-4 items-center justify-center rounded-full bg-amber-200 text-amber-900 text-xs font-bold mt-0.5">{i + 1}</span>
                         <span className="leading-relaxed">{a.summary}</span>
                       </li>
                     ))}
@@ -330,14 +330,14 @@ function ChatWidgetInner() {
                 )}
                 <div className="flex gap-2">
                   <button onClick={handleConfirm} disabled={confirming}
-                    className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50 transition-opacity">
+                    className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 transition-colors">
                     {confirming
                       ? <span className="material-symbols-outlined animate-spin text-xs">progress_activity</span>
                       : <span className="material-symbols-outlined text-xs">check_circle</span>}
                     {confirming ? 'Processing…' : pendingActions.length === 1 ? 'Confirm' : 'Confirm All'}
                   </button>
                   <button onClick={handleCancel} disabled={confirming}
-                    className="rounded-lg border border-outline-variant px-3 py-1.5 text-[11px] text-on-surface-variant hover:bg-surface-low disabled:opacity-50 transition-colors">
+                    className="rounded-lg border border-outline-variant px-3 py-1.5 text-xs text-on-surface-variant hover:bg-surface-low disabled:opacity-50 transition-colors">
                     Cancel
                   </button>
                 </div>
@@ -345,15 +345,15 @@ function ChatWidgetInner() {
             )}
 
             {error && (
-              <div className="rounded-lg bg-red-50 border border-red-100 px-3 py-2 text-[10px] text-red-600 flex items-center justify-center gap-2">
+              <div className="rounded-lg bg-red-50 border border-red-100 px-3 py-2 text-xs text-red-600 flex items-center justify-center gap-2">
                 <span>{error}</span>
                 {lastUserMessage && (
                   <button
                     onClick={() => { setError(null); send(lastUserMessage) }}
-                    className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-medium bg-red-100 hover:bg-red-200 text-red-700 transition-colors"
+                    className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium bg-red-100 hover:bg-red-200 text-red-700 transition-colors"
                     title="Retry"
                   >
-                    <span className="material-symbols-outlined text-[11px]">refresh</span>
+                    <span className="material-symbols-outlined icon-sm">refresh</span>
                     Retry
                   </button>
                 )}
@@ -366,12 +366,12 @@ function ChatWidgetInner() {
           {/* Input */}
           <div className="shrink-0 border-t border-outline-variant bg-white px-3 py-2">
             {rateLimitRemaining !== null && rateLimitRemaining <= 5 && rateLimitRemaining > 0 && (
-              <p className="mb-1 text-center text-[9px] text-amber-600 font-medium">
+              <p className="mb-1 text-center text-xs text-amber-600 font-medium">
                 {rateLimitRemaining} message{rateLimitRemaining !== 1 ? 's' : ''} left today
               </p>
             )}
             {rateLimitRemaining === 0 ? (
-              <div className="rounded-lg bg-red-50 border border-red-100 px-2 py-2 text-center text-[10px] text-red-600">
+              <div className="rounded-lg bg-red-50 border border-red-100 px-2 py-2 text-center text-xs text-red-600">
                 Daily limit reached. Try again tomorrow.
               </div>
             ) : (
@@ -404,7 +404,7 @@ function ChatWidgetInner() {
       {/* FAB toggle button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:opacity-90 active:scale-95 transition-all"
+        className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:bg-primary-600 active:scale-[0.98] transition-all duration-150"
         aria-label={open ? 'Close AI Assistant' : 'Open AI Assistant'}
         title="Workmate Assistant"
       >

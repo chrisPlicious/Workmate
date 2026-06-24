@@ -137,7 +137,7 @@ export default function LeaveCreditsPage() {
                           <img src={u.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover flex-shrink-0" />
                         ) : (
                           <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <span className="text-[10px] font-semibold text-primary">
+                            <span className="text-xs font-semibold text-primary">
                               {u.full_name.charAt(0).toUpperCase()}
                             </span>
                           </div>
@@ -186,13 +186,13 @@ export default function LeaveCreditsPage() {
                                   {isSaving ? '…' : bal ? `${Number(bal.entitled_hours).toFixed(3)}h` : '—'}
                                 </span>
                                 {!isSaving && (
-                                  <span className="material-symbols-outlined text-[11px] text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <span className="material-symbols-outlined icon-sm text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">
                                     edit
                                   </span>
                                 )}
                               </div>
                               {bal && (
-                                <div className="mt-0.5 flex items-center justify-center gap-2 text-[10px] text-on-surface-variant">
+                                <div className="mt-0.5 flex items-center justify-center gap-2 text-xs text-on-surface-variant tabular">
                                   <span>U:{Number(bal.used_hours).toFixed(0)}</span>
                                   <span>P:{Number(bal.pending_hours).toFixed(0)}</span>
                                   <span className="font-medium text-primary">

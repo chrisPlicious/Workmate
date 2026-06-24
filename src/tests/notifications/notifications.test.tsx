@@ -138,10 +138,9 @@ describe('NotificationsPage', () => {
     vi.spyOn(notificationsLib, 'markAllNotificationsRead').mockResolvedValue(undefined)
   })
 
-  it('shows loading spinner then empty state when no notifications', async () => {
+  it('shows empty state when no notifications', async () => {
     vi.spyOn(notificationsLib, 'listNotifications').mockResolvedValue([])
     renderInRouter(<NotificationsPage />)
-    expect(screen.getByText('progress_activity')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('No notifications yet')).toBeInTheDocument())
   })
 

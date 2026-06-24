@@ -20,7 +20,7 @@ const LABEL_OPTIONS: { value: KnowledgeDocumentLabel; label: string }[] = [
 const LABEL_COLORS: Record<KnowledgeDocumentLabel, string> = {
   policy: 'bg-primary/10 text-primary',
   onboarding: 'bg-green-100 text-green-700',
-  handbook: 'bg-secondary/10 text-secondary',
+  handbook: 'bg-primary-50 text-primary-700',
   benefits: 'bg-amber-100 text-amber-700',
 }
 
@@ -274,11 +274,11 @@ export default function KnowledgeBasePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-medium text-on-surface">{doc.title}</p>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${LABEL_COLORS[doc.label]}`}>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${LABEL_COLORS[doc.label]}`}>
                     {doc.label}
                   </span>
                   {!doc.is_active && (
-                    <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-500">
+                    <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">
                       Inactive
                     </span>
                   )}
@@ -286,13 +286,13 @@ export default function KnowledgeBasePage() {
                 <div className="mt-0.5 flex items-center gap-2 text-xs text-on-surface-variant">
                   <span>{doc.file_name} · {formatBytes(doc.file_size)}</span>
                   {chunkCounts[doc.id] !== undefined && (
-                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${chunkCounts[doc.id] > 0 ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                    <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${chunkCounts[doc.id] > 0 ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                       {chunkCounts[doc.id] > 0 ? `${chunkCounts[doc.id]} chunks` : 'Not embedded'}
                     </span>
                   )}
                 </div>
                 {embedError[doc.id] && (
-                  <p className="mt-0.5 text-[10px] text-red-500">{embedError[doc.id]}</p>
+                  <p className="mt-0.5 text-xs text-red-500">{embedError[doc.id]}</p>
                 )}
               </div>
               <div className="flex shrink-0 gap-1">

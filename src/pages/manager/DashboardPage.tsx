@@ -130,7 +130,7 @@ export default function ManagerDashboardPage() {
                         {req.start_date !== req.end_date ? ` – ${fmtDate(req.end_date)}` : ''}
                       </p>
                     </div>
-                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATUS_COLOR[req.status]}`}>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_COLOR[req.status]}`}>
                       {STATUS_LABEL[req.status]}
                     </span>
                   </li>
@@ -175,7 +175,7 @@ export default function ManagerDashboardPage() {
                       <p className="truncate text-sm font-medium text-on-surface">{member?.full_name ?? '—'}</p>
                       <p className="text-xs text-on-surface-variant">{member?.position ?? member?.department?.name ?? ''}</p>
                     </div>
-                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${ATTENDANCE_STATUS_COLORS[log.status]}`}>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${ATTENDANCE_STATUS_COLORS[log.status]}`}>
                       {ATTENDANCE_STATUS_LABELS[log.status]}
                     </span>
                   </li>

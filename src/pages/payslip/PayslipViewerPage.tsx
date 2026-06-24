@@ -90,7 +90,7 @@ export default function PayslipViewerPage() {
               <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
                 <span className="material-symbols-outlined text-primary">payments</span>
                 <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary">
-                  <span className="material-symbols-outlined text-white" style={{ fontSize: '10px' }}>
+                  <span className="material-symbols-outlined text-white" style={{ fontSize: 10 }}>
                     mail
                   </span>
                 </span>
