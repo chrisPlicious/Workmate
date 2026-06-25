@@ -8,6 +8,9 @@ export async function withRetry<T>(
       return await fn()
     } catch (err) {
       lastErr = err
+      // Don't retry rate-limit or bad-request errors — they won't resolve within the retry window
+      const status = (err as { status?: number })?.status
+      if (status === 429 || status === 400) throw err
       if (i < attempts - 1) {
         await new Promise((r) => setTimeout(r, baseDelayMs * Math.pow(3, i)))
       }
@@ -51,6 +54,10 @@ export function buildActionSummary(name: string, input: Record<string, unknown>)
     }
     case 'allocate_leave_credits':
       return `Allocate ${input.entitled_hours}h of ${input.leave_type_name} credits to ${input.target_employee_name} for ${input.year}`
+    case 'bulk_allocate_leave_credits': {
+      const count = Array.isArray(input.employee_ids) ? input.employee_ids.length : '?'
+      return `Allocate ${input.entitled_hours}h of ${input.leave_type_name} to ${count} employee(s) for ${input.year}`
+    }
     default:
       return `Execute: ${name}`
   }

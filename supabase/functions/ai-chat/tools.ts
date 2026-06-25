@@ -156,6 +156,30 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: 'bulk_allocate_leave_credits',
+    description: 'Set or update entitled leave hours for multiple employees at once for a specific leave type and year. HR Admin / Super Admin only. Use when HR wants to allocate the same credit amount to a group of employees in one action. Call ONLY when you have all employee_ids, leave_type_id, year, entitled_hours, AND the HR admin has confirmed intent.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        employee_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Array of employee UUIDs from the employees list in hr_context',
+        },
+        employee_names: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Array of employee full names in the same order as employee_ids, for display',
+        },
+        leave_type_id: { type: 'string', description: 'UUID from the available leave types list in hr_context' },
+        leave_type_name: { type: 'string', description: 'Human-readable leave type name' },
+        year: { type: 'number', description: 'Year for the credit allocation (e.g. 2026)' },
+        entitled_hours: { type: 'number', description: 'Total entitled hours to set for each employee (e.g. 80 for 10 days)' },
+      },
+      required: ['employee_ids', 'employee_names', 'leave_type_id', 'leave_type_name', 'year', 'entitled_hours'],
+    },
+  },
+  {
     name: 'get_employees_without_leave_credits',
     description: 'List active employees who have no leave credits (entitled_hours = 0 or missing) for a given year and optional leave type. HR Admin / Super Admin only. Call ONLY when HR explicitly asks to see or list employees missing credits — not for general questions about leave types or policy. If HR scopes the request to a department (e.g. "for HRC employees"), pass department_name to filter server-side — do not rely on filtering the result yourself.',
     input_schema: {

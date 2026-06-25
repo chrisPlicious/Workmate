@@ -15,6 +15,7 @@ const AUDIT_ACTION_MAP: Record<string, string> = {
   reject_leave: 'leave_request_rejected',
   submit_leave_request_for_employee: 'leave_request_created_for_employee',
   allocate_leave_credits: 'leave_credits_allocated',
+  bulk_allocate_leave_credits: 'leave_credits_bulk_allocated',
 }
 
 const ENTITY_TYPE_MAP: Record<string, string> = {
@@ -27,10 +28,11 @@ const ENTITY_TYPE_MAP: Record<string, string> = {
   reject_leave: 'leave_requests',
   submit_leave_request_for_employee: 'leave_requests',
   allocate_leave_credits: 'leave_balances',
+  bulk_allocate_leave_credits: 'leave_balances',
 }
 
 const MANAGER_ACTIONS = new Set(['approve_leave', 'reject_leave'])
-const HR_ADMIN_ACTIONS = new Set(['submit_leave_request_for_employee', 'allocate_leave_credits'])
+const HR_ADMIN_ACTIONS = new Set(['submit_leave_request_for_employee', 'allocate_leave_credits', 'bulk_allocate_leave_credits'])
 
 const REQUIRED_ARGS: Record<string, string[]> = {
   submit_leave_request: ['leave_type_id', 'start_date', 'end_date', 'leave_type_name'],
@@ -42,6 +44,7 @@ const REQUIRED_ARGS: Record<string, string[]> = {
   reject_leave: ['leave_request_id', 'leave_summary', 'employee_name'],
   submit_leave_request_for_employee: ['target_employee_id', 'leave_type_id', 'start_date', 'end_date', 'leave_type_name', 'target_employee_name'],
   allocate_leave_credits: ['target_employee_id', 'leave_type_id', 'year', 'entitled_hours', 'leave_type_name', 'target_employee_name'],
+  bulk_allocate_leave_credits: ['employee_ids', 'employee_names', 'leave_type_id', 'leave_type_name', 'year', 'entitled_hours'],
 }
 
 Deno.serve(async (req) => {
@@ -273,6 +276,40 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message)
       entityId = data as string
       resultMessage = `${args.entitled_hours}h of ${args.leave_type_name} allocated to ${args.target_employee_name} for ${args.year}.`
+      break
+    }
+
+    case 'bulk_allocate_leave_credits': {
+      const employeeIds = args.employee_ids as string[]
+      const employeeNames = args.employee_names as string[]
+      const leaveTypeId = args.leave_type_id as string
+      const leaveTypeName = args.leave_type_name as string
+      const year = args.year as number
+      const entitledHours = args.entitled_hours as number
+
+      const results = await Promise.all(
+        employeeIds.map(async (empId, i) => {
+          const empName = (employeeNames[i] ?? empId) as string
+          const { error } = await supabaseUser.rpc('allocate_leave_credits', {
+            p_target_user_id: empId,
+            p_leave_type_id: leaveTypeId,
+            p_year: year,
+            p_entitled_hours: entitledHours,
+          })
+          return { empName, success: !error, errorMsg: error?.message }
+        })
+      )
+
+      const succeeded = results.filter((r) => r.success)
+      const failed = results.filter((r) => !r.success)
+
+      entityId = leaveTypeId
+      if (failed.length === 0) {
+        resultMessage = `${entitledHours}h of ${leaveTypeName} allocated to all ${succeeded.length} employees for ${year}.`
+      } else {
+        const failNames = failed.map((r) => r.empName).join(', ')
+        resultMessage = `${entitledHours}h of ${leaveTypeName} allocated to ${succeeded.length}/${employeeIds.length} employees for ${year}. Failed: ${failNames}.`
+      }
       break
     }
 

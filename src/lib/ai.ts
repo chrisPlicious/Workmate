@@ -20,8 +20,17 @@ export function categorizeChatError(err: unknown): ChatError {
   if (/abort/i.test(msg)) {
     return new ChatError('Request was cancelled.', 'abort')
   }
-  if (/429|rate.?limit/i.test(msg)) {
-    return new ChatError('Daily message limit reached. Please try again tomorrow.', 'rate_limit')
+  if (/429|rate.?limit|daily.?limit/i.test(msg)) {
+    const isDailyLimit = /daily.?limit/i.test(msg)
+    return new ChatError(
+      isDailyLimit
+        ? 'Daily message limit reached. Please try again tomorrow.'
+        : 'AI is busy right now. Please wait a moment and try again.',
+      'rate_limit',
+    )
+  }
+  if (/overload|temporarily overloaded/i.test(msg)) {
+    return new ChatError('AI service is temporarily overloaded. Please try again in a few seconds.', 'server')
   }
   if (/network|fetch|failed to fetch|connection/i.test(msg)) {
     return new ChatError('Network error — please check your connection and try again.', 'network')
@@ -38,10 +47,13 @@ export async function sendChatMessage(
     body: { message, conversation_id: conversationId },
     signal,
   })
-  if (error) throw categorizeChatError(error)
+  if (error) {
+    // Prefer structured error body over generic FunctionsHttpError message
+    throw categorizeChatError(data?.error ? new Error(data.error as string) : error)
+  }
   if (data?.error) {
     const raw = data.error as string
-    if (/429|rate.?limit/i.test(raw)) throw new ChatError('Daily message limit reached. Please try again tomorrow.', 'rate_limit')
+    if (/429|rate.?limit|daily.?limit/i.test(raw)) throw categorizeChatError(new Error(raw))
     throw new ChatError(raw, 'server')
   }
   return data.data as AiChatResponse

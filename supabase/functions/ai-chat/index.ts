@@ -126,9 +126,12 @@ Deno.serve(async (req) => {
     if (conv) history = conv.messages as ConversationMessage[]
   }
 
-  // Rolling summary compaction: keep last 35 messages
-  if (history.length > 35) {
-    history = history.slice(-35)
+  // Rolling summary compaction: keep last 20 messages, always starting on a user turn
+  if (history.length > 20) {
+    history = history.slice(-20)
+  }
+  while (history.length > 0 && history[0].role !== 'user') {
+    history = history.slice(1)
   }
 
   const today = new Date().toISOString().split('T')[0]
@@ -499,6 +502,19 @@ ${calendarText}`
 
   } catch (err) {
     console.error('ai-chat error:', err)
+    const status = (err as { status?: number })?.status
+    if (status === 429) {
+      return new Response(
+        JSON.stringify({ data: null, error: 'AI rate limit reached. Please wait a moment and try again.' }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+    if (status === 529) {
+      return new Response(
+        JSON.stringify({ data: null, error: 'AI service is temporarily overloaded. Please try again in a few seconds.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
     return new Response(
       JSON.stringify({ data: null, error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
